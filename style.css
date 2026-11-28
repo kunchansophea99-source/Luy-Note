@@ -1053,3 +1053,15 @@ body.settings-open > :not(#v2-settings-panel):not(#data-safety-warning) {display
 body.settings-open #v2-settings-panel {display:block;}
 #tree-companion, #tree-popup-overlay {display:none !important;}
 #toast-plant {display:none;}
+
+/* V2 mobile bottom sheet for weekly transactions */
+#week-detail-overlay {
+  align-items: flex-end;
+  justify-content: center;
+  padding: 10px;
+}
+#week-detail {
+  max-width: 480px;
+  max-height: 80dvh;
+  border-radius: 20px 20px 12px 12px;
+}
