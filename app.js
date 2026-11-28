@@ -16,7 +16,8 @@ document.getElementById("calculate-amount").addEventListener("click",()=>{
     try{amountInput.value=String(calculateAmount(amountInput.value));}
     catch(error){alert(error.message);}
 });
-    const today = new Date().toLocaleDateString("en-CA");
+    const todayDate = new Date();
+    const today = dateKey(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate());
     dateInput.value = today;
 
     const currentDate = new Date();
@@ -867,7 +868,8 @@ treePopupOverlay.addEventListener("click", function (event) {
 
 function checkInToday() {
 
-    const today = new Date().toLocaleDateString("en-CA");
+    const todayDate = new Date();
+    const today = dateKey(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate());
 
     if (treeProgress.lastCheckIn === today) {
         updateTreeDisplay();
@@ -919,7 +921,8 @@ checkInButton.addEventListener("click", function () {
 
 function updateTreeDisplay() {
 
-    const today = new Date().toLocaleDateString("en-CA");
+    const todayDate = new Date();
+    const today = dateKey(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate());
 
     const growingDaysText =
         treeProgress.currentStreak === 1
