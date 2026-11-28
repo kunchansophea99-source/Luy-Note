@@ -52,7 +52,18 @@ export function initializeCategoryControls({storage,categorySelect}) {
     menu.classList.toggle('hidden',!open);
     chooser.setAttribute('aria-expanded',String(open));
   });
-  function setEditingCategory(category=null) {editCategory=category;renderPicker();closePicker();}
+  function setEditingCategory(category=null) {
+    editCategory=category;
+    // Starting a fresh expense always selects the first enabled category.
+    // Editing must instead preserve the existing category, including hidden ones.
+    if(category===null){
+      categorySelect.value='';
+    }else{
+      categorySelect.value=canonicalCategory(category);
+    }
+    renderPicker();
+    closePicker();
+  }
   function drawSettings() {
     const list=byId('category-preferences');list.replaceChildren();
     for(const c of CATEGORY_LIBRARY){
