@@ -1,5 +1,5 @@
 /** Luy Note V2 isolated data safety utilities; not connected to app.js yet. */
-export const STORAGE_KEYS = Object.freeze(['expenses', 'treeProgress', 'treePosition']);
+export const STORAGE_KEYS = Object.freeze(['expenses', 'treeProgress', 'treePosition', 'categoryPreferencesV2']);
 export const BACKUP_FORMAT = 'luy-note-backup';
 export const BACKUP_VERSION = 1;
 
@@ -51,6 +51,16 @@ function validateBackupEntries(entries) {
   try { parsed = JSON.parse(entries.expenses); }
   catch { throw new Error('Backup expense data is not valid JSON.'); }
   validateExpenseRecords(parsed);
+  if (Object.hasOwn(entries, 'categoryPreferencesV2') && entries.categoryPreferencesV2 !== null) {
+    let prefs;
+    try { prefs = JSON.parse(entries.categoryPreferencesV2); }
+    catch { throw new Error('Backup category preferences are invalid JSON.'); }
+    if (!Array.isArray(prefs) || !prefs.length ||
+        prefs.some(key => typeof key !== 'string' || !key.trim()) ||
+        new Set(prefs).size !== prefs.length) {
+      throw new Error('Backup category preferences are invalid.');
+    }
+  }
   if (Object.hasOwn(entries, 'treeProgress') && entries.treeProgress !== null) {
     let progress;
     try { progress = JSON.parse(entries.treeProgress); }
