@@ -966,3 +966,90 @@ body.history-open #expense-form:not(.hidden) { display: block; }
     .calendar-day { height: 45px; }
     .calendar-day-total { font-size: 8px; }
 }
+
+
+/* V2 dashboard, clickable categories, settings, and icon picker */
+:root { --cream: #FAF9F6; --cream-light:#FFFFFF; --green:#507A63; --green-dark:#26352C; --sage:#E7F0E9; --brown:#26352C; --brown-light:#627268; --border:#DFE7DF; }
+#v2-header { display:flex;align-items:center;justify-content:space-between;gap:10px; }
+#v2-header h1 { margin:0; }
+#v2-header button { flex-shrink:0; }
+#spending-visual { margin-top:18px; }
+.category-detail-button {
+  display:block;width:100%;padding:9px 0;margin:0 0 9px;text-align:left;
+  color:inherit;border:0;background:transparent;box-shadow:none;border-radius:8px;
+  cursor:pointer;
+}
+.category-detail-button:focus-visible { outline:2px solid #507A63;outline-offset:3px; }
+.category-detail-button .spending-bar-info { margin-bottom:6px; }
+.category-amount { display:flex; flex-direction:column;gap:1px;text-align:right; }
+.category-amount strong { font-size:14px; }
+.category-amount small { color:#627268;font-size:11px; }
+#category-detail-overlay {
+ position:fixed;inset:0;z-index:1050;display:flex;align-items:flex-end;
+ justify-content:center;background:rgba(31,53,42,.32);padding:10px;box-sizing:border-box;
+}
+#category-detail-overlay.hidden { display:none; }
+#category-detail-sheet {
+ position:relative;width:100%;max-width:480px;max-height:80dvh;overflow-y:auto;
+ box-sizing:border-box;background:#FAF9F6;border-radius:20px 20px 12px 12px;padding:20px;
+ box-shadow:0 10px 30px rgba(31,53,42,.14);
+}
+#category-detail-sheet h2 { margin:4px 32px 6px 0; }
+#category-detail-subtitle {font-size:13px;color:#627268;margin:4px 0;}
+#category-detail-total { margin:6px 0 13px;font-size:20px;color:#507A63; }
+#close-category-detail {
+ position:absolute;right:12px;top:10px;width:36px;height:36px;margin:0;padding:0;
+ background:#E7F0E9;border:0;border-radius:50%;font-size:22px;color:#26352C;
+}
+.detail-transaction {padding:12px 0;border-bottom:1px solid #DFE7DF;font-size:14px;}
+.detail-transaction p {font-size:12px;color:#627268;margin:5px 0;}
+.detail-transaction-actions {display:flex;gap:9px;}
+.detail-transaction-actions button {
+ width:auto;margin:8px 0 0;padding:8px 13px;border:0;
+ background:#E7F0E9;color:#26352C;border-radius:9px;font-size:12px;
+}
+.week-day-group {font-size:13px;color:#507A63;margin:16px 0 4px;}
+#week-detail {max-height:82dvh;}
+#week-detail h3 {font-size:20px;}
+.amount-calculator {display:flex;gap:8px;align-items:stretch;}
+.amount-calculator input {min-width:0;flex:1;}
+#calculate-amount {
+ flex:0 0 45px;width:45px;margin:0;padding:0;min-height:44px;
+ background:#E7F0E9;color:#26352C;border:0;border-radius:11px;font-weight:700;
+}
+.calculator-help {font-size:11px;color:#627268;margin:6px 0;}
+#category-picker-button {
+ width:100%;margin:0;min-height:46px;padding:10px 13px;text-align:left;
+ background:#fff;color:#26352C;border:1px solid #DFE7DF;border-radius:12px;
+}
+#category-picker-list {
+ max-height:240px;overflow:auto;background:#fff;border:1px solid #DFE7DF;
+ border-radius:12px;margin-top:5px;padding:4px;box-sizing:border-box;
+}
+#category-picker-list.hidden {display:none;}
+.category-picker-option {
+ display:block;width:100%;text-align:left;margin:0;padding:10px 12px;
+ border:0;border-bottom:1px solid #EAF0EA;background:white;color:#26352C;
+ border-radius:4px;font-size:14px;
+}
+.category-picker-option:last-child {border-bottom:0;}
+#v2-settings-panel {margin:18px 0 38px;}
+#v2-settings-panel.hidden {display:none;}
+#v2-settings-panel h3 {font-size:16px;color:#26352C;}
+.category-preference-row {
+ display:flex;gap:12px;align-items:center;padding:10px 6px;
+ border-bottom:1px solid #E6ECE6;cursor:pointer;font-size:14px;
+}
+.category-preference-row input {width:18px;height:18px;accent-color:#507A63;}
+.settings-actions {display:flex;gap:9px;}
+.settings-actions button {
+ flex:1;min-width:0;margin-top:8px;padding:11px 9px;
+ border:1px solid #507A63;border-radius:10px;background:#E7F0E9;color:#26352C;
+ font-size:13px;font-weight:600;
+}
+#save-category-preferences {background:#507A63;color:#fff;}
+#export-csv-settings {width:100%;margin:8px 0 25px;}
+body.settings-open > :not(#v2-settings-panel):not(#data-safety-warning) {display:none !important;}
+body.settings-open #v2-settings-panel {display:block;}
+#tree-companion, #tree-popup-overlay {display:none !important;}
+#toast-plant {display:none;}
