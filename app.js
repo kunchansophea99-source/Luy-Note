@@ -1,6 +1,7 @@
 import { readExpensesSafely, createBackup, prepareRestore, applyRestore, validateExpenseRecords } from './v2/data-safety.mjs';
 import { dateKey, calendarDays, dayExpenses, dayTotal } from './v2/calendar.mjs';
 import {CATEGORY_LIBRARY, canonicalCategory, categoryInfo, monthCategoryTotals, weekRecords} from './v2/categories.mjs';
+import { calculateAmount, initializeCategoryControls } from './v2/form-controls.mjs';
 
 const addExpenseButton = document.getElementById("add-expense-button");
 const expenseForm = document.getElementById("expense-form");
@@ -10,6 +11,11 @@ const amountInput = document.getElementById("amount");
 const categoryInput = document.getElementById("category");
 const noteInput = document.getElementById("note");
 const dateInput = document.getElementById("date");
+const categoryControls = initializeCategoryControls({storage:localStorage, categorySelect:categoryInput});
+document.getElementById("calculate-amount").addEventListener("click",()=>{
+    try{amountInput.value=String(calculateAmount(amountInput.value));}
+    catch(error){alert(error.message);}
+});
     const today = new Date().toLocaleDateString("en-CA");
     dateInput.value = today;
 
@@ -126,6 +132,7 @@ addExpenseButton.addEventListener("click", function () {
     amountInput.value = "";
     noteInput.value = "";
     dateInput.value = today;
+    categoryControls.setEditingCategory(null);
 
     saveExpenseButton.textContent = "Save Expense";
 
@@ -141,7 +148,9 @@ addExpenseButton.addEventListener("click", function () {
 
 saveExpenseButton.addEventListener("click", function () {
 
-    const amount = Number(amountInput.value);
+    let amount;
+    try{amount = calculateAmount(amountInput.value);}
+    catch(error){alert(error.message);return;}
     const category = categoryInput.value;
     const note = noteInput.value;
     const date = dateInput.value;
@@ -158,8 +167,12 @@ saveExpenseButton.addEventListener("click", function () {
 
     // New records get IDs. Editing keeps any existing ID, including V1
     // records that have not yet been migrated.
+    const existingEdit=editingIndex === null ? null : expenses[editingIndex];
+    // Editing an unchanged legacy label never silently renames stored records.
+    const storedCategory=existingEdit && canonicalCategory(existingEdit.category)===category
+        ? existingEdit.category : category;
     const newExpense = {
-        amount: amount, category: category, note: note, date: date
+        amount: amount, category: storedCategory, note: note, date: date
     };
     const candidate = expenses.slice();
     if (editingIndex === null) {
@@ -574,8 +587,9 @@ function openExpenseEditor(originalIndex) {
     if(!expense)return;
     editingIndex=originalIndex;
     amountInput.value=expense.amount;
-    if(![...categoryInput.options].some(option=>option.value===expense.category))categoryInput.add(new Option(expense.category,expense.category));
-    categoryInput.value=expense.category;
+    categoryControls.setEditingCategory(expense.category);
+    categoryInput.value=canonicalCategory(expense.category);
+    categoryControls.renderPicker();
     noteInput.value=expense.note;
     dateInput.value=expense.date;
     saveExpenseButton.textContent="Update Expense";
@@ -640,6 +654,7 @@ document.getElementById("add-selected-day-expense").addEventListener("click",()=
     editingIndex=null;
     amountInput.value="";noteInput.value="";
     dateInput.value=selectedHistoryDate;
+    categoryControls.setEditingCategory(null);
     saveExpenseButton.textContent="Save Expense";
     historyReturnOnSave=true;
     expenseForm.classList.remove("hidden");
