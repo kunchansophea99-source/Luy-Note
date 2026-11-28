@@ -159,10 +159,13 @@ saveExpenseButton.addEventListener("click", function () {
         candidate.push(newExpense);
     } else {
         const existing = candidate[editingIndex];
-        if (existing && Object.hasOwn(existing, "id")) {
-            newExpense.id = existing.id;
+        if (!existing) {
+            alert("The selected expense could not be found. No changes were made.");
+            return;
         }
-        candidate[editingIndex] = newExpense;
+        // Keep any existing ID and any additional fields we did not edit.
+        // This protects older data and future metadata from disappearing.
+        candidate[editingIndex] = { ...existing, ...newExpense };
     }
     try {
         persistExpenses(candidate);
