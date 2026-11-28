@@ -1,4 +1,5 @@
 import { readExpensesSafely, createBackup, prepareRestore, applyRestore, validateExpenseRecords } from './v2/data-safety.mjs';
+import { dateKey, calendarDays, dayExpenses, dayTotal } from './v2/calendar.mjs';
 
 const addExpenseButton = document.getElementById("add-expense-button");
 const expenseForm = document.getElementById("expense-form");
@@ -111,6 +112,12 @@ restoreJsonButton.addEventListener("click", function () {
     }
 });
 let editingIndex = null;
+let historyOpen = false;
+let historyReturnOnSave = false;
+let historyYear = currentYear;
+let historyMonth = currentMonth;
+let selectedHistoryDate = dateKey(currentYear, currentMonth, currentDate.getDate());
+let previewExpanded = false;
 
 addExpenseButton.addEventListener("click", function () {
     editingIndex = null;
@@ -180,6 +187,7 @@ saveExpenseButton.addEventListener("click", function () {
 
     updateTotals();
     displayHistory();
+    if (historyOpen) renderFullHistory();
 
     amountInput.value = "";
     noteInput.value = "";
@@ -187,10 +195,13 @@ saveExpenseButton.addEventListener("click", function () {
 
     expenseForm.classList.add("hidden");
 
-    window.scrollTo({
-        top: 0,
-        behavior: "smooth"
-    });
+    if (historyReturnOnSave) {
+        historyReturnOnSave = false;
+        renderFullHistory();
+        document.getElementById("selected-day-detail").scrollIntoView({behavior:"smooth",block:"start"});
+    } else {
+        window.scrollTo({top: 0, behavior: "smooth"});
+    }
 
     const saveToast = document.getElementById("save-toast");
 
@@ -458,6 +469,8 @@ function displayHistory() {
 
             updateTotals();
             displayHistory();
+            renderCalendarPreview();
+            if (historyOpen) renderFullHistory();
         });
 
         historyContainer.appendChild(expenseItem);
@@ -524,9 +537,170 @@ function changeMonth() {
 
     updateTotals();
     displayHistory();
+    renderCalendarPreview();
 
     weekDetailOverlay.classList.add("hidden");
 }
+
+
+/* V2 calendar and date-based expense history (read-only until Save/Delete). */
+function calendarMonthLabel(year, month) {
+    return new Date(year, month, 1).toLocaleString("en-US", {month:"long",year:"numeric"});
+}
+function renderCalendarGrid(container, year, month, onDaySelect, selectedKey = null) {
+    container.replaceChildren();
+    const now = new Date();
+    const todayKey = dateKey(now.getFullYear(),now.getMonth(),now.getDate());
+    for (const entry of calendarDays(year, month, expenses)) {
+        if (!entry) {
+            const blank = document.createElement("span");
+            blank.className = "calendar-spacer";
+            blank.setAttribute("aria-hidden","true");
+            container.appendChild(blank);
+            continue;
+        }
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "calendar-day";
+        if (entry.key === selectedKey) button.classList.add("selected");
+        if (entry.key === todayKey) button.classList.add("today");
+        button.setAttribute("aria-label",entry.key+(entry.hasExpenses?", $"+entry.total.toFixed(2)+" spent":", no expenses"));
+        button.setAttribute("aria-pressed",String(entry.key===selectedKey));
+        const number = document.createElement("span");
+        number.className = "calendar-day-number";
+        number.textContent = entry.day;
+        button.appendChild(number);
+        if (entry.hasExpenses) {
+            const total = document.createElement("small");
+            total.className = "calendar-day-total";
+            total.textContent = "$"+entry.total.toFixed(2);
+            button.appendChild(total);
+        }
+        button.addEventListener("click",()=>onDaySelect(entry.key));
+        container.appendChild(button);
+    }
+}
+function renderCalendarPreview() {
+    const summary = document.getElementById("calendar-preview-summary");
+    const spentDays = calendarDays(currentYear,currentMonth,expenses).filter(item=>item&&item.hasExpenses);
+    summary.textContent = spentDays.length===0
+        ? "No expenses recorded in "+calendarMonthLabel(currentYear,currentMonth)+"."
+        : spentDays.length+" day"+(spentDays.length===1?"":"s")+" with recorded spending this month.";
+    document.getElementById("preview-calendar-body").classList.toggle("hidden",!previewExpanded);
+    const toggle = document.getElementById("toggle-calendar-preview");
+    toggle.textContent = previewExpanded?"Hide Calendar":"Show Calendar";
+    toggle.setAttribute("aria-expanded",String(previewExpanded));
+    if (previewExpanded) renderCalendarGrid(document.getElementById("preview-calendar-grid"),currentYear,currentMonth,key=>openHistory(key));
+}
+function openHistory(key=null) {
+    historyOpen=true;
+    document.body.classList.add("history-open");
+    if(key) {
+        selectedHistoryDate=key;
+        const [year,month]=key.split("-").map(Number);
+        historyYear=year;historyMonth=month-1;
+    } else {
+        const now=new Date();
+        historyYear=now.getFullYear();historyMonth=now.getMonth();
+        selectedHistoryDate=dateKey(historyYear,historyMonth,now.getDate());
+    }
+    renderFullHistory();
+    window.scrollTo({top:0,behavior:"smooth"});
+}
+function closeHistory() {
+    historyOpen=false;
+    historyReturnOnSave=false;
+    document.body.classList.remove("history-open");
+    expenseForm.classList.add("hidden");
+    editingIndex=null;
+    saveExpenseButton.textContent="Save Expense";
+    renderCalendarPreview();
+    window.scrollTo({top:0,behavior:"smooth"});
+}
+function changeHistoryMonth(delta) {
+    const first=new Date(historyYear,historyMonth+delta,1);
+    historyYear=first.getFullYear();
+    historyMonth=first.getMonth();
+    selectedHistoryDate=dateKey(historyYear,historyMonth,1);
+    renderFullHistory();
+}
+function openExpenseEditor(originalIndex) {
+    const expense=expenses[originalIndex];
+    if(!expense)return;
+    editingIndex=originalIndex;
+    amountInput.value=expense.amount;
+    if(![...categoryInput.options].some(option=>option.value===expense.category))categoryInput.add(new Option(expense.category,expense.category));
+    categoryInput.value=expense.category;
+    noteInput.value=expense.note;
+    dateInput.value=expense.date;
+    saveExpenseButton.textContent="Update Expense";
+    historyReturnOnSave=historyOpen;
+    expenseForm.classList.remove("hidden");
+    expenseForm.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function deleteExpenseByIndex(originalIndex) {
+    if(!expenses[originalIndex]||!window.confirm("Delete this expense?"))return;
+    try{persistExpenses(expenses.filter((_,index)=>index!==originalIndex));}
+    catch(error){alert("Unable to delete expense: "+error.message);return;}
+    updateTotals();displayHistory();renderFullHistory();
+}
+function renderFullHistory() {
+    if(!historyOpen)return;
+    document.getElementById("history-month-title").textContent=calendarMonthLabel(historyYear,historyMonth);
+    renderCalendarGrid(document.getElementById("full-calendar-grid"),historyYear,historyMonth,key=>{
+        selectedHistoryDate=key;renderFullHistory();
+    },selectedHistoryDate);
+    const date=new Date(selectedHistoryDate+"T00:00:00");
+    document.getElementById("selected-day-title").textContent=date.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+    document.getElementById("selected-day-total").textContent="Total spent: $"+dayTotal(expenses,selectedHistoryDate).toFixed(2);
+    const list=document.getElementById("selected-day-expenses");
+    list.replaceChildren();
+    const items=dayExpenses(expenses,selectedHistoryDate);
+    if(!items.length) {
+        const empty=document.createElement("p");
+        empty.className="empty-day-message";
+        empty.textContent="No expenses recorded for this day.";
+        list.appendChild(empty);
+    }
+    for(const item of items) {
+        const row=document.createElement("article");
+        row.className="daily-expense-item";
+        const heading=document.createElement("strong");
+        heading.textContent=item.expense.category+" · $"+item.expense.amount.toFixed(2);
+        row.appendChild(heading);
+        if(item.expense.note){
+            const note=document.createElement("p");
+            note.textContent=item.expense.note;
+            row.appendChild(note);
+        }
+        const actions=document.createElement("div");
+        actions.className="daily-expense-actions";
+        const edit=document.createElement("button");
+        edit.type="button";edit.textContent="Edit";
+        edit.addEventListener("click",()=>openExpenseEditor(item.index));
+        const remove=document.createElement("button");
+        remove.type="button";remove.textContent="Delete";
+        remove.addEventListener("click",()=>deleteExpenseByIndex(item.index));
+        actions.append(edit,remove);row.appendChild(actions);list.appendChild(row);
+    }
+}
+document.getElementById("toggle-calendar-preview").addEventListener("click",()=>{
+    previewExpanded=!previewExpanded;renderCalendarPreview();
+});
+document.getElementById("open-history-button").addEventListener("click",()=>openHistory());
+document.getElementById("close-history-button").addEventListener("click",closeHistory);
+document.getElementById("history-previous-month").addEventListener("click",()=>changeHistoryMonth(-1));
+document.getElementById("history-next-month").addEventListener("click",()=>changeHistoryMonth(1));
+document.getElementById("add-selected-day-expense").addEventListener("click",()=>{
+    editingIndex=null;
+    amountInput.value="";noteInput.value="";
+    dateInput.value=selectedHistoryDate;
+    saveExpenseButton.textContent="Save Expense";
+    historyReturnOnSave=true;
+    expenseForm.classList.remove("hidden");
+    expenseForm.scrollIntoView({behavior:"smooth",block:"start"});
+});
+renderCalendarPreview();
 
 /* =========================
    EXPORT MONTHLY CSV
