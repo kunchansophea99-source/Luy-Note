@@ -25,6 +25,18 @@
     <p id="monthly-total">$<span id="total-amount">0.00</span></p>
     </div>
 
+    <section id="daily-calendar-preview" class="calendar-panel" aria-label="Daily spending calendar">
+      <div class="calendar-heading">
+        <h2>Daily Spending</h2>
+        <button type="button" id="toggle-calendar-preview" aria-expanded="false" aria-controls="preview-calendar-body">Show Calendar</button>
+      </div>
+      <p id="calendar-preview-summary" class="calendar-help">Tap a day to see your spending.</p>
+      <div id="preview-calendar-body" class="hidden">
+        <div class="calendar-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+        <div id="preview-calendar-grid" class="calendar-grid"></div>
+      </div>
+      <button type="button" id="open-history-button" class="subtle-button">View Full History</button>
+    </section>
 
     <ul id="category-list">
         <li class="category-row food">
@@ -144,7 +156,27 @@
 
     </div>
 
-<h2>Recent Expenses</h2>
+<section id="full-history-view" class="calendar-panel hidden" aria-labelledby="history-title">
+      <div class="calendar-heading">
+        <h2 id="history-title">Spending History</h2>
+        <button id="close-history-button" type="button" class="subtle-button">Back to Dashboard</button>
+      </div>
+      <div class="calendar-month-controls">
+        <button id="history-previous-month" type="button" aria-label="Previous month">←</button>
+        <strong id="history-month-title"></strong>
+        <button id="history-next-month" type="button" aria-label="Next month">→</button>
+      </div>
+      <div class="calendar-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+      <div id="full-calendar-grid" class="calendar-grid"></div>
+      <div id="selected-day-detail" class="selected-day-detail">
+        <h3 id="selected-day-title"></h3>
+        <p id="selected-day-total"></p>
+        <div id="selected-day-expenses"></div>
+        <button id="add-selected-day-expense" type="button">+ Add Expense for This Day</button>
+      </div>
+    </section>
+
+<h2 id="recent-expenses-title">Recent Expenses</h2>
     
     <div id="expense-history"></div>
     
