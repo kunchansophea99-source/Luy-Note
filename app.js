@@ -391,7 +391,10 @@ function displayHistory() {
                 expenseDate.getFullYear() === currentYear
             );
         })
-        .reverse()
+        .sort((a,b) =>
+            b.expense.date.localeCompare(a.expense.date) ||
+            b.originalIndex - a.originalIndex
+        )
         .slice(0, 3);
 
     currentMonthExpenses.forEach(function (item) {
