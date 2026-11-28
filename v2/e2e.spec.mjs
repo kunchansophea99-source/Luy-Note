@@ -95,6 +95,34 @@ test('category preferences hide picker entries but not transaction reports',asyn
   await expect(page.locator('#category-picker-list')).not.toContainText('Hangout');
 });
 
+test('JSON backup downloads and restore replaces only after safeguards',async ({page})=>{
+  await page.locator('#open-settings').click();
+  const before=await page.evaluate(()=>localStorage.getItem('expenses'));
+  const downloadPromise=page.waitForEvent('download');
+  await page.locator('#backup-json-button').click();
+  const download=await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^Luy-Note-Backup-.*\.json$/);
+  expect(await page.evaluate(()=>localStorage.getItem('expenses'))).toBe(before);
+
+  const backup={
+    format:'luy-note-backup',version:1,exportedAt:'2026-11-29T12:00:00Z',
+    entries:{expenses:JSON.stringify([{amount:2,category:'Groceries',note:'Market',date:'2026-11-29'}]),
+      treeProgress:JSON.stringify({lastCheckIn:null,currentStreak:0,longestStreak:0,totalCheckInDays:0}),
+      treePosition:null,categoryPreferencesV2:null}
+  };
+  await page.locator('#restore-json-file').setInputFiles({
+    name:'demo-restore.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))
+  });
+  await expect(page.locator('#restore-json-status')).toContainText('Validated backup: 1 expenses');
+  await page.locator('#restore-json-button').click();
+  expect(await page.evaluate(()=>localStorage.getItem('expenses'))).toBe(before);
+  await page.locator('#restore-safety-confirmed').check();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#restore-json-button').click();
+  await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem('expenses')).length)).toBe(1);
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('expenses'))[0].category)).toBe('Groceries');
+});
+
 test('damaged storage fails closed without overwriting records', async ({browser})=>{
   const context=await browser.newContext();
   const page=await context.newPage();
