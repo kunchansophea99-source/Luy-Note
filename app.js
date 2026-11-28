@@ -1,3 +1,5 @@
+import { readExpensesSafely, createBackup, prepareRestore, applyRestore, validateExpenseRecords } from './v2/data-safety.mjs';
+
 const addExpenseButton = document.getElementById("add-expense-button");
 const expenseForm = document.getElementById("expense-form");
 const saveExpenseButton = document.getElementById("save-expense-button");
@@ -23,7 +25,91 @@ const dateInput = document.getElementById("date");
 
 // Load previously saved expenses.
 // If there are none yet, start with an empty list.
-let expenses = JSON.parse(localStorage.getItem("expenses")) || [];
+let expenses;
+try {
+    expenses = readExpensesSafely(localStorage);
+} catch (error) {
+    // Fail closed: do not treat damaged existing expenses as an empty list.
+    const warning = document.getElementById("data-safety-warning");
+    warning.hidden = false;
+    warning.textContent = "Your saved expenses could not be loaded safely: " +
+        error.message + " No records were changed. Do not clear browser data.";
+    document.getElementById("add-expense-button").disabled = true;
+    document.getElementById("export-button").disabled = true;
+    throw error; // Stop app initialization rather than risk overwriting records.
+}
+
+function persistExpenses(candidate) {
+    validateExpenseRecords(candidate);
+    // Replaces browser data only after validation; preserve old memory state on failure.
+    localStorage.setItem("expenses", JSON.stringify(candidate));
+    expenses = candidate;
+}
+function downloadJsonBackup() {
+    const json = createBackup(localStorage);
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "Luy-Note-Backup-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+const backupJsonButton = document.getElementById("backup-json-button");
+const backupJsonStatus = document.getElementById("backup-json-status");
+const restoreJsonFile = document.getElementById("restore-json-file");
+const restoreJsonButton = document.getElementById("restore-json-button");
+const restoreJsonStatus = document.getElementById("restore-json-status");
+const restoreSafetyConfirmed = document.getElementById("restore-safety-confirmed");
+let safetyBackupInitiated = false;
+let preparedRestore = null;
+
+backupJsonButton.addEventListener("click", function () {
+    try {
+        downloadJsonBackup();
+        safetyBackupInitiated = true;
+        backupJsonStatus.textContent = "Backup download started. Check that the JSON file was saved before restoring.";
+    } catch (error) {
+        backupJsonStatus.textContent = "Backup failed: " + error.message;
+    }
+});
+restoreJsonFile.addEventListener("change", async function () {
+    preparedRestore = null;
+    restoreJsonButton.disabled = true;
+    restoreJsonStatus.textContent = "";
+    const file = restoreJsonFile.files?.[0];
+    if (!file) return;
+    try {
+        // Reject unreasonable uploads before parsing; no storage writes here.
+        if (file.size > 20 * 1024 * 1024) throw new Error("Backup exceeds 20 MB.");
+        preparedRestore = prepareRestore(await file.text());
+        restoreJsonStatus.textContent = "Validated backup: " +
+            preparedRestore.expenseCount +
+            " expenses. Restoring will REPLACE existing expense records and tree progress.";
+    } catch (error) {
+        restoreJsonStatus.textContent = "Cannot restore: " + error.message;
+    }
+    restoreJsonButton.disabled = !preparedRestore;
+});
+restoreJsonButton.addEventListener("click", function () {
+    if (!preparedRestore) return;
+    if (!safetyBackupInitiated || !restoreSafetyConfirmed.checked) {
+        restoreJsonStatus.textContent = "First download and save a fresh JSON backup of your current data, then check the confirmation box.";
+        return;
+    }
+    const count = preparedRestore.expenseCount;
+    if (!window.confirm("Replace ALL current Luy Note expenses with " +
+        count + " expenses from this backup? This will also replace existing tree progress.")) return;
+    try {
+        applyRestore(localStorage, preparedRestore, { confirmed: true, safetyCopySaved: true });
+        restoreJsonStatus.textContent = "Restore completed. Reloading app.";
+        window.location.reload();
+    } catch (error) {
+        restoreJsonStatus.textContent = "Restore failed: " + error.message;
+    }
+});
 let editingIndex = null;
 
 addExpenseButton.addEventListener("click", function () {
@@ -52,7 +138,7 @@ saveExpenseButton.addEventListener("click", function () {
     const note = noteInput.value;
     const date = dateInput.value;
 
-    if (amount <= 0) {
+    if (!Number.isFinite(amount) || amount <= 0) {
         alert("Please enter an amount.");
         return;
     }
@@ -62,29 +148,30 @@ saveExpenseButton.addEventListener("click", function () {
         return;
     }
 
-   const newExpense = {
-    amount: amount,
-    category: category,
-    note: note,
-    date: date
+    // New records get IDs. Editing keeps any existing ID, including V1
+    // records that have not yet been migrated.
+    const newExpense = {
+        amount: amount, category: category, note: note, date: date
     };
-
+    const candidate = expenses.slice();
     if (editingIndex === null) {
-
-        // We are adding a brand-new expense
-        expenses.push(newExpense);
-
+        newExpense.id = crypto.randomUUID();
+        candidate.push(newExpense);
     } else {
-
-        // We are updating an existing expense
-        expenses[editingIndex] = newExpense;
-
-        editingIndex = null;
-
-        saveExpenseButton.textContent = "Save Expense";
+        const existing = candidate[editingIndex];
+        if (existing && Object.hasOwn(existing, "id")) {
+            newExpense.id = existing.id;
+        }
+        candidate[editingIndex] = newExpense;
     }
-
-    localStorage.setItem("expenses", JSON.stringify(expenses));
+    try {
+        persistExpenses(candidate);
+    } catch (error) {
+        alert("Unable to save expense. Your previous data was not changed. " + error.message);
+        return;
+    }
+    editingIndex = null;
+    saveExpenseButton.textContent = "Save Expense";
     
     checkInToday();
 
@@ -359,12 +446,12 @@ function displayHistory() {
         return;
         }
 
-            expenses.splice(item.originalIndex, 1);
-
-            localStorage.setItem(
-            "expenses",
-            JSON.stringify(expenses)
-            );
+            try {
+                persistExpenses(expenses.filter((_, index) => index !== item.originalIndex));
+            } catch (error) {
+                alert("Unable to delete expense. Your previous data was not changed. " + error.message);
+                return;
+            }
 
             updateTotals();
             displayHistory();
