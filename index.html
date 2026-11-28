@@ -10,7 +10,7 @@
    <link rel="apple-touch-icon" href="icon-512.png">
 </head>
 
-<h1>Luy Note</h1>
+<header id="v2-header"><h1>Luy Note</h1><button id="open-settings" type="button" class="subtle-button">⚙ Settings</button></header>
     <button id="add-expense-button">+ Add Expense</button>
     <div id="month-navigation">
     <button id="previous-month-button">←</button>
@@ -186,7 +186,20 @@
     
     <button id="export-button">↓ Export Expenses</button>
     <!-- V2 data-safety controls: do not affect CSV export. -->
-    <section id="data-safety-controls" aria-label="Backup and restore data" style="margin:1.5rem auto;padding:1rem;max-width:34rem;border:1px solid #cbd8ce;border-radius:14px;background:#FAF9F6;">
+    <p id="data-safety-warning" hidden role="alert" style="padding:1rem;border:2px solid #a33;color:#842020;">
+      Saved expense data could not be read. The app stopped before changing your records.
+    </p>
+
+<section id="v2-settings-panel" class="hidden" aria-labelledby="v2-settings-title">
+    <div class="calendar-heading"><h2 id="v2-settings-title">Settings</h2><button type="button" id="close-settings" class="subtle-button">Back</button></div>
+    <section class="calendar-panel">
+      <h3>Manage Categories</h3>
+      <p class="calendar-help">Choose which categories appear for new expenses. Historical records stay visible.</p>
+      <div id="category-preferences"></div>
+      <p id="category-preferences-message" aria-live="polite" class="calendar-help"></p>
+      <div class="settings-actions"><button id="discard-category-preferences" type="button">Discard Changes</button><button id="save-category-preferences" type="button">Save Changes</button></div>
+    </section>
+        <section id="data-safety-controls" aria-label="Backup and restore data" style="margin:1.5rem auto;padding:1rem;max-width:34rem;border:1px solid #cbd8ce;border-radius:14px;background:#FAF9F6;">
       <h2>Keep your data safe</h2>
       <p style="font-size:.9rem;">A JSON backup saves all expenses plus previous tree progress. Keep a copy somewhere safe before trying Restore.</p>
       <button id="backup-json-button" type="button">↓ Download JSON Backup</button>
@@ -200,34 +213,31 @@
       </label>
       <button id="restore-json-button" type="button" disabled>Replace data from selected backup</button>
     </section>
-    <p id="data-safety-warning" hidden role="alert" style="padding:1rem;border:2px solid #a33;color:#842020;">
-      Saved expense data could not be read. The app stopped before changing your records.
-    </p>
+
+    <button id="export-csv-settings" type="button" class="subtle-button">Export Monthly CSV</button>
+  </section>
 
    <div id="expense-form" class="hidden">
 
         <h2>Add Expense</h2>
 
-        <label>Amount</label>
-        <input type="number" id="amount" placeholder="0.00">
+        <label for="amount">Amount</label>
+        <div class="amount-calculator">
+          <input type="text" id="amount" inputmode="decimal" autocomplete="off" placeholder="0.00 or 5+3">
+          <button id="calculate-amount" type="button" aria-label="Calculate amount">=</button>
+        </div>
+        <p class="calculator-help">Type +, −, × or ÷ and tap = to calculate.</p>
 
-        <label>Category</label>
-        <select id="category">
-            <option>Food</option>
-            <option>Drinks</option>
-            <option>Transport</option>
-            <option>Shopping</option>
-            <option>Bills</option>
-            <option>Health</option>
-            <option>Learning</option>
-            <option>Other</option>
-        </select>
+        <label for="category-picker-button">Category</label>
+        <button id="category-picker-button" type="button" aria-expanded="false" aria-controls="category-picker-list"></button>
+        <div id="category-picker-list" class="hidden" role="listbox" aria-label="Expense categories"></div>
+        <select id="category" class="hidden" aria-label="Chosen expense category" tabindex="-1"></select>
 
-        <label>Note</label>
-        <input type="text" id="note" placeholder="Optional">
-
-        <label>Date</label>
+        <label for="date">Date</label>
         <input type="date" id="date">
+
+        <label for="note">Note (optional)</label>
+        <input type="text" id="note" placeholder="What was it for?">
 
         <button id="save-expense-button">Save Expense</button>
 
