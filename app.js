@@ -409,7 +409,7 @@ function displayHistory() {
         }); 
 
         const heading = document.createElement("strong");
-        heading.textContent = expense.category + " - $" + expense.amount.toFixed(2);
+        heading.textContent = categoryInfo(expense.category).icon + " " + categoryInfo(expense.category).key + " - $" + expense.amount.toFixed(2);
         expenseItem.appendChild(heading);
         const dateText = document.createElement("p");
         dateText.textContent = friendlyDate;
@@ -625,7 +625,7 @@ function renderFullHistory() {
         const row=document.createElement("article");
         row.className="daily-expense-item";
         const heading=document.createElement("strong");
-        heading.textContent=item.expense.category+" · $"+item.expense.amount.toFixed(2);
+        heading.textContent=categoryInfo(item.expense.category).icon+" "+categoryInfo(item.expense.category).key+" · $"+item.expense.amount.toFixed(2);
         row.appendChild(heading);
         if(item.expense.note){
             const note=document.createElement("p");
