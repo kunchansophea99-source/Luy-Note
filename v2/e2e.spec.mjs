@@ -1,0 +1,96 @@
+import { test, expect } from '@playwright/test';
+
+const fixtures = [
+  {amount:5,category:'Food',note:'Lunch',date:'2026-11-28'},
+  {amount:3.5,category:'Drinks',note:'Coffee',date:'2026-11-28'},
+  {amount:12,category:'Transport',note:'Bus',date:'2026-11-04'},
+  {amount:7,category:'Hangout',note:'Friends',date:'2026-11-29'}
+];
+
+test.beforeEach(async ({page}) => {
+  // New isolated browser context for every test. Never touches public app storage.
+  await page.addInitScript((records) => {
+    localStorage.clear();
+    localStorage.setItem('expenses',JSON.stringify(records));
+    localStorage.setItem('treeProgress',JSON.stringify({
+      lastCheckIn:null,currentStreak:0,longestStreak:0,totalCheckInDays:0
+    }));
+  },fixtures);
+  await page.goto('http://127.0.0.1:4173/');
+});
+
+test('dashboard displays categories, calendar and weekly sections in approved order',async ({page})=>{
+  await expect(page.locator('#spending-bars .category-detail-button')).toHaveCount(4);
+  await expect(page.locator('#monthly-total')).toContainText('$27.50');
+  const ids=['spending-visual','daily-calendar-preview','weekly-list'];
+  const ys=await Promise.all(ids.map(id=>page.locator('#'+id).evaluate(el=>el.getBoundingClientRect().top)));
+  expect(ys[0]).toBeLessThan(ys[1]);
+  expect(ys[1]).toBeLessThan(ys[2]);
+  await expect(page.locator('#recent-expenses-title')).toBeVisible();
+  await expect(page.locator('#expense-history > div')).toHaveCount(3);
+});
+
+test('clicking a category opens its matching transaction, edit and delete controls',async ({page})=>{
+  await page.locator('.category-detail-button',{hasText:'Transportation'}).click();
+  await expect(page.locator('#category-detail-overlay')).toBeVisible();
+  await expect(page.locator('#category-detail-total')).toContainText('$12.00');
+  await expect(page.locator('#category-detail-transactions .detail-transaction')).toHaveCount(1);
+  await page.locator('#category-detail-transactions button',{hasText:'Edit'}).click();
+  await expect(page.locator('#amount')).toHaveValue('12');
+  await expect(page.locator('#category-picker-button')).toContainText('Transportation');
+});
+
+test('weekly detail groups records by day and shows subtotals',async ({page})=>{
+  await page.locator('.week-row[data-week="5"]').click();
+  await expect(page.locator('#week-detail-overlay')).toBeVisible();
+  await expect(page.locator('#week-detail-total')).toContainText('7.00');
+  await expect(page.locator('.week-day-group')).toContainText('$7.00');
+  await page.locator('#close-week-detail').click();
+  await expect(page.locator('#week-detail-overlay')).toBeHidden();
+});
+
+test('history calendar selects a day and prefills its date for adding expense',async ({page})=>{
+  await page.locator('#open-history-button').click();
+  await expect(page.locator('#full-history-view')).toBeVisible();
+  await page.locator('#full-calendar-grid .calendar-day[aria-label^="2026-11-28"]').click();
+  await expect(page.locator('#selected-day-total')).toContainText('$8.50');
+  await page.locator('#add-selected-day-expense').click();
+  await expect(page.locator('#date')).toHaveValue('2026-11-28');
+  await page.locator('#amount').fill('5+3');
+  await page.locator('#save-expense-button').click();
+  await expect(page.locator('#selected-day-total')).toContainText('$16.50');
+});
+
+test('icon-based picker supports all 13 categories and saves an expense',async ({page})=>{
+  await page.locator('#add-expense-button').click();
+  await page.locator('#category-picker-button').click();
+  await expect(page.locator('#category-picker-list .category-picker-option')).toHaveCount(13);
+  await page.locator('#category-picker-list button',{hasText:'Groceries'}).click();
+  await page.locator('#amount').fill('2*4');
+  await page.locator('#date').fill('2026-11-29');
+  await page.locator('#save-expense-button').click();
+  await expect(page.locator('#total-amount')).toContainText('35.50');
+});
+
+test('category preferences hide picker entries but not transaction reports',async ({page})=>{
+  await page.locator('#open-settings').click();
+  await expect(page.locator('#v2-settings-panel')).toBeVisible();
+  const label=page.locator('.category-preference-row',{hasText:'Hangout'});
+  await label.locator('input').uncheck();
+  await page.locator('#save-category-preferences').click();
+  await page.locator('#close-settings').click();
+  await expect(page.locator('#spending-bars')).toContainText('Hangout');
+  await page.locator('#add-expense-button').click();
+  await page.locator('#category-picker-button').click();
+  await expect(page.locator('#category-picker-list')).not.toContainText('Hangout');
+});
+
+test('damaged storage fails closed without overwriting records', async ({browser})=>{
+  const context=await browser.newContext();
+  const page=await context.newPage();
+  await page.addInitScript(()=>{localStorage.setItem('expenses','{broken-json');});
+  await page.goto('http://127.0.0.1:4173/');
+  await expect(page.locator('#data-safety-warning')).toBeVisible();
+  expect(await page.evaluate(()=>localStorage.getItem('expenses'))).toBe('{broken-json');
+  await context.close();
+});
