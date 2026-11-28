@@ -1,0 +1,22 @@
+name: V2 Data Safety Tests
+on:
+  push:
+    branches: [v2-development]
+    paths:
+      - 'v2/**'
+      - '.github/workflows/v2-data-safety.yml'
+  pull_request:
+    paths:
+      - 'v2/**'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run V2 safety tests
+        run: node --test v2/*.test.mjs
