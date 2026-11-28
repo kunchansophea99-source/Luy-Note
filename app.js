@@ -269,6 +269,7 @@ updateSpendingVisual(categoryTotals, total);
     document.getElementById("week-3-total").textContent = weekTotals[2].toFixed(2);
     document.getElementById("week-4-total").textContent = weekTotals[3].toFixed(2);
     document.getElementById("week-5-total").textContent = weekTotals[4].toFixed(2);
+    renderCalendarPreview();
 }
 updateTotals();
 
@@ -402,7 +403,8 @@ function displayHistory() {
                 expenseDate.getFullYear() === currentYear
             );
         })
-        .reverse();
+        .reverse()
+        .slice(0, 3);
 
     currentMonthExpenses.forEach(function (item) {
 
@@ -418,60 +420,28 @@ function displayHistory() {
     year: "numeric"
         }); 
 
-        expenseItem.innerHTML = `
-            <strong>${expense.category}</strong> - $${expense.amount.toFixed(2)}
-            <br>
-            ${friendlyDate}
-            ${expense.note ? "<br>" + expense.note : ""}
-            <br>
-            <button class="edit-expense-button">Edit</button>
-            <button class="delete-expense-button">Delete</button>
-        `;
-
-        const editButton =
-            expenseItem.querySelector(".edit-expense-button");
-
-            editButton.addEventListener("click", function () {
-
-            editingIndex = item.originalIndex;
-
-            amountInput.value = expense.amount;
-            categoryInput.value = expense.category;
-            noteInput.value = expense.note;
-            dateInput.value = expense.date;
-
-            expenseForm.classList.remove("hidden");
-
-            saveExpenseButton.textContent = "Update Expense";
-
-            expenseForm.scrollIntoView({
-                behavior: "smooth"
-            });
-        });
-
-        const deleteButton =
-            expenseItem.querySelector(".delete-expense-button");
-
-            deleteButton.addEventListener("click", function () {
-
-        const confirmed = confirm("Delete this expense?");
-
-        if (!confirmed) {
-        return;
+        const heading = document.createElement("strong");
+        heading.textContent = expense.category + " - $" + expense.amount.toFixed(2);
+        expenseItem.appendChild(heading);
+        const dateText = document.createElement("p");
+        dateText.textContent = friendlyDate;
+        expenseItem.appendChild(dateText);
+        if (expense.note) {
+            const noteText = document.createElement("p");
+            noteText.textContent = expense.note;
+            expenseItem.appendChild(noteText);
         }
-
-            try {
-                persistExpenses(expenses.filter((_, index) => index !== item.originalIndex));
-            } catch (error) {
-                alert("Unable to delete expense. Your previous data was not changed. " + error.message);
-                return;
-            }
-
-            updateTotals();
-            displayHistory();
-            renderCalendarPreview();
-            if (historyOpen) renderFullHistory();
-        });
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "edit-expense-button";
+        editButton.textContent = "Edit";
+        editButton.addEventListener("click", () => openExpenseEditor(item.originalIndex));
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "delete-expense-button";
+        deleteButton.textContent = "Delete";
+        deleteButton.addEventListener("click", () => deleteExpenseByIndex(item.originalIndex));
+        expenseItem.append(editButton, deleteButton);
 
         historyContainer.appendChild(expenseItem);
     });
