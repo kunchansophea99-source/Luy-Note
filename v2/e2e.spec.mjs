@@ -12,11 +12,15 @@ test.beforeEach(async ({page}) => {
   await page.clock.install({ time: new Date('2026-11-29T12:00:00') });
   // New isolated browser context for every test. Never touches public app storage.
   await page.addInitScript((records) => {
-    localStorage.clear();
-    localStorage.setItem('expenses',JSON.stringify(records));
-    localStorage.setItem('treeProgress',JSON.stringify({
-      lastCheckIn:null,currentStreak:0,longestStreak:0,totalCheckInDays:0
-    }));
+    // A browser reload must retain restored records. Initialize once per test context.
+    if (!sessionStorage.getItem('__v2_e2e_initialized')) {
+      localStorage.clear();
+      localStorage.setItem('expenses',JSON.stringify(records));
+      localStorage.setItem('treeProgress',JSON.stringify({
+        lastCheckIn:null,currentStreak:0,longestStreak:0,totalCheckInDays:0
+      }));
+      sessionStorage.setItem('__v2_e2e_initialized', 'yes');
+    }
   },fixtures);
   await page.goto('http://127.0.0.1:4173/');
 });
