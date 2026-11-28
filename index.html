@@ -81,7 +81,7 @@
         </ul>
 
         <div id="spending-visual">
-        <h2>Where My Money Went</h2>
+        <h2>Spending by Category</h2>
         <div id="spending-bars"></div>
         </div>
 
@@ -131,6 +131,16 @@
         </li>
         </ul>
 
+   <div id="category-detail-overlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="category-detail-title">
+      <div id="category-detail-sheet">
+        <button id="close-category-detail" type="button" aria-label="Close category transactions">×</button>
+        <h2 id="category-detail-title">Category</h2>
+        <p id="category-detail-subtitle"></p>
+        <h3 id="category-detail-total"></h3>
+        <div id="category-detail-transactions"></div>
+      </div>
+    </div>
+
    <div id="week-detail-overlay" class="hidden">
 
     <div id="week-detail">
@@ -141,16 +151,7 @@
 
         <h3>Total: $<span id="week-detail-total">0.00</span></h3>
 
-        <ul>
-            <li>Food - $<span id="week-food-total">0.00</span></li>
-            <li>Drinks - $<span id="week-drinks-total">0.00</span></li>
-            <li>Transport - $<span id="week-transport-total">0.00</span></li>
-            <li>Shopping - $<span id="week-shopping-total">0.00</span></li>
-            <li>Bills - $<span id="week-bills-total">0.00</span></li>
-            <li>Health - $<span id="week-health-total">0.00</span></li>
-            <li>Learning - $<span id="week-learning-total">0.00</span></li>
-            <li>Other - $<span id="week-other-total">0.00</span></li>
-        </ul>
+        <div id="week-detail-transactions"></div>
 
     </div>
 
@@ -176,7 +177,10 @@
       </div>
     </section>
 
-<h2 id="recent-expenses-title">Recent Expenses</h2>
+<div class="calendar-heading">
+  <h2 id="recent-expenses-title">Recent Expenses</h2>
+  <button id="recent-view-history" type="button" class="subtle-button">View History</button>
+</div>
     
     <div id="expense-history"></div>
     
