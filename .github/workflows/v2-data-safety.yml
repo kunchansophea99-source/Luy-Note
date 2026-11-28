@@ -4,6 +4,10 @@ on:
     branches: [v2-development]
     paths:
       - 'v2/**'
+      - 'app.js'
+      - 'index.html'
+      - 'app.js'
+      - 'index.html'
       - '.github/workflows/v2-data-safety.yml'
   pull_request:
     paths:
@@ -20,3 +24,5 @@ jobs:
           node-version: '22'
       - name: Run V2 safety tests
         run: node --test v2/*.test.mjs
+      - name: Check application JavaScript syntax
+        run: node --check app.js && node --check v2/data-safety-lab.mjs
