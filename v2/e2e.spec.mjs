@@ -74,6 +74,14 @@ test('icon-based picker supports all 13 categories and saves an expense',async (
   await expect(page.locator('#total-amount')).toContainText('35.50');
 });
 
+test('a new expense starts at the first enabled category, even after another selection',async ({page})=>{
+  await page.locator('#add-expense-button').click();
+  await page.locator('#category-picker-button').click();
+  await page.locator('#category-picker-list button',{hasText:'Hobbies'}).click();
+  await page.locator('#add-expense-button').click();
+  await expect(page.locator('#category-picker-button')).toContainText('Food');
+});
+
 test('category preferences hide picker entries but not transaction reports',async ({page})=>{
   await page.locator('#open-settings').click();
   await expect(page.locator('#v2-settings-panel')).toBeVisible();
