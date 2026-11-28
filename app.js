@@ -344,6 +344,16 @@ document.getElementById("category-detail-overlay").addEventListener("click",even
     if(event.target.id==="category-detail-overlay")closeCategoryDetail();
 });
 document.getElementById("recent-view-history").addEventListener("click",()=>openHistory());
+document.getElementById("close-week-detail").addEventListener("click",()=>{
+    activeWeekDetail=null;
+    weekDetailOverlay.classList.add("hidden");
+});
+weekDetailOverlay.addEventListener("click",event=>{
+    if(event.target===weekDetailOverlay){
+        activeWeekDetail=null;
+        weekDetailOverlay.classList.add("hidden");
+    }
+});
 
 function displayHistory() {
 
