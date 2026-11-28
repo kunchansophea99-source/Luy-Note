@@ -6,12 +6,13 @@ on:
       - 'v2/**'
       - 'app.js'
       - 'index.html'
-      - 'app.js'
-      - 'index.html'
       - '.github/workflows/v2-data-safety.yml'
   pull_request:
     paths:
       - 'v2/**'
+      - 'app.js'
+      - 'index.html'
+      - '.github/workflows/v2-data-safety.yml'
 jobs:
   test:
     runs-on: ubuntu-latest
