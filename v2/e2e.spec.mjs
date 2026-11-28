@@ -8,6 +8,8 @@ const fixtures = [
 ];
 
 test.beforeEach(async ({page}) => {
+  // Deterministic clock prevents test results changing when the calendar month changes.
+  await page.clock.install({ time: new Date('2026-11-29T12:00:00') });
   // New isolated browser context for every test. Never touches public app storage.
   await page.addInitScript((records) => {
     localStorage.clear();
