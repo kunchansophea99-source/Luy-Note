@@ -1,5 +1,6 @@
 import { readExpensesSafely, createBackup, prepareRestore, applyRestore, validateExpenseRecords } from './v2/data-safety.mjs';
 import { dateKey, calendarDays, dayExpenses, dayTotal } from './v2/calendar.mjs';
+import {CATEGORY_LIBRARY, canonicalCategory, categoryInfo, monthCategoryTotals, weekRecords} from './v2/categories.mjs';
 
 const addExpenseButton = document.getElementById("add-expense-button");
 const expenseForm = document.getElementById("expense-form");
@@ -214,61 +215,27 @@ saveExpenseButton.addEventListener("click", function () {
 
 
 function updateTotals() {
-
-    let total = 0;
-    const weekTotals = [0, 0, 0, 0, 0];
-
-    const categoryTotals = {
-        Food: 0,
-        Drinks: 0,
-        Transport: 0,
-        Shopping: 0,
-        Bills: 0,
-        Health: 0,
-        Learning: 0,
-        Other: 0
-    };
-
-    expenses.forEach(function (expense) {
-
-    const expenseDate = new Date(expense.date + "T00:00:00");
-
-    const expenseMonth = expenseDate.getMonth();
-    const expenseYear = expenseDate.getFullYear();
-
-    if (expenseMonth === currentMonth && expenseYear === currentYear) {
-
-        total = total + expense.amount;
-        
-        const day = expenseDate.getDate();
-        const weekIndex = Math.floor((day - 1) / 7);
-        weekTotals[weekIndex] = weekTotals[weekIndex] + expense.amount;
-
-        if (categoryTotals[expense.category] !== undefined) {
-            categoryTotals[expense.category] =
-                categoryTotals[expense.category] + expense.amount;
-        }
+    const monthlyEntries = expenses.filter(item => item.date.startsWith(
+        String(currentYear) + "-" + String(currentMonth + 1).padStart(2,"0") + "-"
+    ));
+    const monthlyTotal = monthlyEntries.reduce((sum,item) => sum + item.amount, 0);
+    const weeks = [0,0,0,0,0];
+    for (const item of monthlyEntries) {
+        const weekIndex = Math.floor((Number(item.date.slice(-2))-1)/7);
+        if (weekIndex>=0 && weekIndex<5) weeks[weekIndex]+=item.amount;
     }
-});
-
-updateSpendingVisual(categoryTotals, total);
-
-    document.getElementById("total-amount").textContent = total.toFixed(2);
-
-    document.getElementById("food-total").textContent = categoryTotals.Food.toFixed(2);
-    document.getElementById("drinks-total").textContent = categoryTotals.Drinks.toFixed(2);
-    document.getElementById("transport-total").textContent = categoryTotals.Transport.toFixed(2);
-    document.getElementById("shopping-total").textContent = categoryTotals.Shopping.toFixed(2);
-    document.getElementById("bills-total").textContent = categoryTotals.Bills.toFixed(2);
-    document.getElementById("health-total").textContent = categoryTotals.Health.toFixed(2);
-    document.getElementById("learning-total").textContent = categoryTotals.Learning.toFixed(2);
-    document.getElementById("other-total").textContent = categoryTotals.Other.toFixed(2);
-
-    document.getElementById("week-1-total").textContent = weekTotals[0].toFixed(2);
-    document.getElementById("week-2-total").textContent = weekTotals[1].toFixed(2);
-    document.getElementById("week-3-total").textContent = weekTotals[2].toFixed(2);
-    document.getElementById("week-4-total").textContent = weekTotals[3].toFixed(2);
-    document.getElementById("week-5-total").textContent = weekTotals[4].toFixed(2);
+    const categoryTotals = monthCategoryTotals(expenses,currentYear,currentMonth);
+    updateSpendingVisual(categoryTotals, monthlyTotal);
+    document.getElementById("total-amount").textContent = monthlyTotal.toFixed(2);
+    // Original category summary nodes remain hidden in CSS, but populated for compatibility.
+    for(const category of ["Food","Drinks","Transport","Shopping","Bills","Health","Learning","Other"]){
+        const key=canonicalCategory(category);
+        const result=categoryTotals.find(entry=>entry.key===key);
+        const id=category.toLowerCase()+"-total";
+        const node=document.getElementById(id);
+        if(node)node.textContent=(result?.amount||0).toFixed(2);
+    }
+    for(let i=0;i<5;i++)document.getElementById("week-"+(i+1)+"-total").textContent=weeks[i].toFixed(2);
     renderCalendarPreview();
 }
 updateTotals();
@@ -293,92 +260,90 @@ weekRows.forEach(function (row) {
 
 });
 
-function showWeekDetail(selectedWeek) {
-
-    let weekTotal = 0;
-
-    const weekCategoryTotals = {
-        Food: 0,
-        Drinks: 0,
-        Transport: 0,
-        Shopping: 0,
-        Bills: 0,
-        Health: 0,
-        Learning: 0,
-        Other: 0
-    };
-
-    expenses.forEach(function (expense) {
-
-        const expenseDate = new Date(expense.date + "T00:00:00");
-
-        const expenseMonth = expenseDate.getMonth();
-        const expenseYear = expenseDate.getFullYear();
-        const expenseDay = expenseDate.getDate();
-
-        const expenseWeek = Math.floor((expenseDay - 1) / 7) + 1;
-
-        if (
-            expenseMonth === currentMonth &&
-            expenseYear === currentYear &&
-            expenseWeek === selectedWeek
-        ) {
-
-            weekTotal = weekTotal + expense.amount;
-
-            if (weekCategoryTotals[expense.category] !== undefined) {
-                weekCategoryTotals[expense.category] =
-                    weekCategoryTotals[expense.category] + expense.amount;
-            }
-        }
-    });
-
-    document.getElementById("week-detail-title").textContent =
-        "Week " + selectedWeek;
-
-    document.getElementById("week-detail-total").textContent =
-        weekTotal.toFixed(2);
-
-    const weekCategoryElements = {
-    Food: document.getElementById("week-food-total"),
-    Drinks: document.getElementById("week-drinks-total"),
-    Transport: document.getElementById("week-transport-total"),
-    Shopping: document.getElementById("week-shopping-total"),
-    Bills: document.getElementById("week-bills-total"),
-    Health: document.getElementById("week-health-total"),
-    Learning: document.getElementById("week-learning-total"),
-    Other: document.getElementById("week-other-total")
-};
-
-Object.keys(weekCategoryTotals).forEach(function (category) {
-
-    const amount = weekCategoryTotals[category];
-    const amountElement = weekCategoryElements[category];
-    const row = amountElement.closest("li");
-
-    amountElement.textContent = amount.toFixed(2);
-
-    if (amount === 0) {
-        row.classList.add("hidden");
-    } else {
-        row.classList.remove("hidden");
+function createDetailTransaction(item, showDate=false) {
+    const record=item.expense;
+    const row=document.createElement("article");
+    row.className="detail-transaction";
+    const head=document.createElement("strong");
+    const info=categoryInfo(record.category);
+    head.textContent=info.icon+" "+info.key+" · $"+record.amount.toFixed(2);
+    row.appendChild(head);
+    if(record.note||showDate){
+        const desc=document.createElement("p");
+        desc.textContent=[showDate?record.date:"",record.note].filter(Boolean).join(" · ");
+        row.appendChild(desc);
     }
-
-});
-
-    weekDetailOverlay.classList.remove("hidden");
-
-    closeWeekDetailButton.addEventListener("click", function () {
-    weekDetailOverlay.classList.add("hidden");
-    });
-
-    weekDetailOverlay.addEventListener("click", function (event) {
-
-    if (event.target === weekDetailOverlay) {
+    const actions=document.createElement("div");
+    actions.className="detail-transaction-actions";
+    const edit=document.createElement("button");
+    edit.type="button";
+    edit.textContent="Edit";
+    edit.addEventListener("click",()=>{
+        closeCategoryDetail();
         weekDetailOverlay.classList.add("hidden");
-    }
+        openExpenseEditor(item.index);
     });
+    const remove=document.createElement("button");
+    remove.type="button";
+    remove.textContent="Delete";
+    remove.addEventListener("click",()=>{
+        deleteExpenseByIndex(item.index);
+        if(activeCategoryDetail)showCategoryDetail(activeCategoryDetail);
+        if(activeWeekDetail)showWeekDetail(activeWeekDetail);
+    });
+    actions.append(edit,remove);
+    row.appendChild(actions);
+    return row;
 }
+let activeCategoryDetail=null;
+let activeWeekDetail=null;
+function closeCategoryDetail() {
+    document.getElementById("category-detail-overlay").classList.add("hidden");
+    activeCategoryDetail=null;
+}
+function showCategoryDetail(category) {
+    activeCategoryDetail=category;
+    const info=categoryInfo(category);
+    const prefix=String(currentYear)+"-"+String(currentMonth+1).padStart(2,"0")+"-";
+    const matching=expenses.map((expense,index)=>({expense,index}))
+        .filter(item=>item.expense.date.startsWith(prefix)&&canonicalCategory(item.expense.category)===info.key)
+        .sort((a,b)=>b.expense.date.localeCompare(a.expense.date)||b.index-a.index);
+    document.getElementById("category-detail-title").textContent=info.icon+" "+info.key;
+    document.getElementById("category-detail-subtitle").textContent=new Date(currentYear,currentMonth,1).toLocaleString("en-US",{month:"long",year:"numeric"});
+    document.getElementById("category-detail-total").textContent="Total: $"+matching.reduce((sum,item)=>sum+item.expense.amount,0).toFixed(2);
+    const list=document.getElementById("category-detail-transactions");
+    list.replaceChildren();
+    if(!matching.length){const p=document.createElement("p");p.textContent="No expenses recorded here.";list.appendChild(p);}
+    for(const item of matching)list.appendChild(createDetailTransaction(item,true));
+    document.getElementById("category-detail-overlay").classList.remove("hidden");
+}
+function showWeekDetail(selectedWeek) {
+    activeWeekDetail=selectedWeek;
+    const records=weekRecords(expenses,currentYear,currentMonth,selectedWeek);
+    document.getElementById("week-detail-title").textContent="Week "+selectedWeek;
+    document.getElementById("week-detail-total").textContent=records.reduce((sum,item)=>sum+item.expense.amount,0).toFixed(2);
+    const list=document.getElementById("week-detail-transactions");
+    list.replaceChildren();
+    if(!records.length){const p=document.createElement("p");p.textContent="No expenses recorded here.";list.appendChild(p);}
+    let lastDate="";
+    for(const item of records){
+        if(item.expense.date!==lastDate){
+            lastDate=item.expense.date;
+            const dailyTotal=records.filter(x=>x.expense.date===lastDate).reduce((sum,x)=>sum+x.expense.amount,0);
+            const heading=document.createElement("h4");
+            heading.className="week-day-group";
+            heading.textContent=new Date(lastDate+"T00:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})+" · $"+dailyTotal.toFixed(2);
+            list.appendChild(heading);
+        }
+        list.appendChild(createDetailTransaction(item));
+    }
+    weekDetailOverlay.classList.remove("hidden");
+}
+document.getElementById("close-category-detail").addEventListener("click",closeCategoryDetail);
+document.getElementById("category-detail-overlay").addEventListener("click",event=>{
+    if(event.target.id==="category-detail-overlay")closeCategoryDetail();
+});
+document.getElementById("recent-view-history").addEventListener("click",()=>openHistory());
 
 function displayHistory() {
 
@@ -767,53 +732,44 @@ exportButton.addEventListener("click", function () {
     URL.revokeObjectURL(downloadLink.href);
 });
 
-function updateSpendingVisual(categoryTotals, monthlyTotal) {
-
-    const spendingBars = document.getElementById("spending-bars");
-
-    spendingBars.innerHTML = "";
-
-    const categoryIcons = {
-    Food: "🍜",
-    Drinks: "🧋",
-    Transport: "🛵",
-    Shopping: "🛍️",
-    Bills: "🧾",
-    Health: "🌿",
-    Learning: "📚",
-    Other: "✨"
-    };
-
-    Object.keys(categoryTotals).forEach(function (category) {
-
-        const amount = categoryTotals[category];
-
-        if (amount === 0) {
-            return;
-        }
-
-        const percentage =
-            monthlyTotal > 0 ? (amount / monthlyTotal) * 100 : 0;
-
-        const row = document.createElement("div");
-        row.className = "spending-bar-row";
-
-        row.innerHTML = `
-            <div class="spending-bar-info">
-                <span>${categoryIcons[category]} ${category}</span>
-                <strong>$${amount.toFixed(2)}</strong>
-            </div>
-
-            <div class="spending-bar-track">
-                <div
-                    class="spending-bar-fill ${category.toLowerCase()}"
-                    style="width: ${percentage}%">
-                </div>
-            </div>
-        `;
-
-        spendingBars.appendChild(row);
-    });
+function updateSpendingVisual(categoryTotals,monthlyTotal) {
+    const container=document.getElementById("spending-bars");
+    container.replaceChildren();
+    if(!categoryTotals.length){
+        const empty=document.createElement("p");
+        empty.className="empty-day-message";
+        empty.textContent="No expenses recorded in this month.";
+        container.appendChild(empty);
+    }
+    for(const entry of categoryTotals){
+        const percentage=monthlyTotal>0?entry.amount/monthlyTotal*100:0;
+        const button=document.createElement("button");
+        button.type="button";
+        button.className="spending-bar-row category-detail-button";
+        button.setAttribute("aria-label",entry.key+", $"+entry.amount.toFixed(2)+", "+percentage.toFixed(1)+"%. View transactions");
+        button.addEventListener("click",()=>showCategoryDetail(entry.key));
+        const info=document.createElement("div");
+        info.className="spending-bar-info";
+        const label=document.createElement("span");
+        label.textContent=entry.icon+" "+entry.key;
+        const values=document.createElement("span");
+        values.className="category-amount";
+        const amount=document.createElement("strong");
+        amount.textContent="$"+entry.amount.toFixed(2);
+        const share=document.createElement("small");
+        share.textContent=percentage.toFixed(1)+"%";
+        values.append(amount,share);
+        info.append(label,values);
+        const track=document.createElement("div");
+        track.className="spending-bar-track";
+        const fill=document.createElement("div");
+        fill.className="spending-bar-fill";
+        fill.style.width=percentage.toFixed(2)+"%";
+        fill.style.backgroundColor=entry.color;
+        track.appendChild(fill);
+        button.append(info,track);
+        container.appendChild(button);
+    }
 }
 
 /* =========================
