@@ -25,19 +25,6 @@
     <p id="monthly-total">$<span id="total-amount">0.00</span></p>
     </div>
 
-    <section id="daily-calendar-preview" class="calendar-panel" aria-label="Daily spending calendar">
-      <div class="calendar-heading">
-        <h2>Daily Spending</h2>
-        <button type="button" id="toggle-calendar-preview" aria-expanded="false" aria-controls="preview-calendar-body">Show Calendar</button>
-      </div>
-      <p id="calendar-preview-summary" class="calendar-help">Tap a day to see your spending.</p>
-      <div id="preview-calendar-body" class="hidden">
-        <div class="calendar-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
-        <div id="preview-calendar-grid" class="calendar-grid"></div>
-      </div>
-      <button type="button" id="open-history-button" class="subtle-button">View Full History</button>
-    </section>
-
     <ul id="category-list">
         <li class="category-row food">
             <span><span class="category-icon">🍜</span> Food</span>
@@ -84,6 +71,19 @@
         <h2>Spending by Category</h2>
         <div id="spending-bars"></div>
         </div>
+
+    <section id="daily-calendar-preview" class="calendar-panel" aria-label="Daily spending calendar">
+      <div class="calendar-heading">
+        <h2>Daily Spending</h2>
+        <button type="button" id="toggle-calendar-preview" aria-expanded="false" aria-controls="preview-calendar-body">Show Calendar</button>
+      </div>
+      <p id="calendar-preview-summary" class="calendar-help">Tap a day to see your spending.</p>
+      <div id="preview-calendar-body" class="hidden">
+        <div class="calendar-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+        <div id="preview-calendar-grid" class="calendar-grid"></div>
+      </div>
+      <button type="button" id="open-history-button" class="subtle-button">View Full History</button>
+    </section>
 
     <h2>Weekly Spending</h2>
 
