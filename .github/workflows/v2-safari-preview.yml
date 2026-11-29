@@ -8,6 +8,14 @@ on:
       - 'style.css'
       - 'v2/**'
       - '.github/workflows/v2-safari-preview.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'v2/**'
+      - 'app.js'
+      - 'index.html'
+      - 'style.css'
+      - '.github/workflows/v2-safari-preview.yml'
   workflow_dispatch:
 jobs:
   package:
