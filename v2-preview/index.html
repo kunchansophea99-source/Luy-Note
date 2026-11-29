@@ -3,7 +3,7 @@
 <html>
 <head>
     <meta charset="UTF-8">
-   <title>Luy Note V2 — Design Review Preview</title>
+   <title>Luy Note V2 — CSV Import Preview</title>
    <meta name="viewport" content="width=device-width, initial-scale=1.0">
    <style>
 body {
@@ -1227,12 +1227,25 @@ p { margin:6px 0; }
  *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important; }
 }
 
+
+/* V2 CSV history merge — compact, readable import controls */
+#csv-import-controls { margin: 14px 0 18px; }
+#csv-import-controls h3 { margin: 0 0 7px; font-size:15px; }
+#csv-import-controls .csv-import-label { display:block; margin: 10px 0 7px; color:var(--green-dark); font-size:12px; font-weight:750; }
+#import-csv-file { display:block; max-width:100%; width:100%; min-height:44px; padding:9px 10px; border:1px solid var(--border); border-radius:10px; background:#fff; color:var(--brown); font-size:13px; }
+#csv-import-controls button { display:block; width:100%; min-height:42px; margin:9px 0 0; padding:10px 13px; background:var(--sage); border:1px solid #CEE3D3; color:var(--green-dark); border-radius:11px; font-size:13px; font-weight:700; }
+#csv-import-controls #import-csv-merge { color:white; background:var(--green); border-color:var(--green); }
+#csv-import-controls button:disabled { background:#EDF0EC; border-color:var(--border); color:#89968F; box-shadow:none; cursor:not-allowed; }
+#csv-import-controls .csv-import-confirm { display:flex; align-items:center; gap:9px; font-size:12px; line-height:1.4; color:var(--brown); margin:12px 0; }
+#csv-import-controls .csv-import-confirm input { flex-shrink:0; width:19px; height:19px; accent-color:var(--green); }
+#import-csv-preview, #import-csv-result { color:var(--green-dark); font-size:12px; line-height:1.5; }
+
 </style>
    
    
 </head>
 
-<p role="note" style="border-radius:11px;background:#E4F2E9;padding:9px 12px;margin:0 0 15px;font-size:11px;color:#285E4A;line-height:1.4"><strong>Design review · Fictional expenses</strong> — Changes here do not affect your real records. Refresh to reset.</p>
+<p role="note" style="border-radius:11px;background:#E4F2E9;padding:9px 12px;margin:0 0 15px;font-size:11px;color:#285E4A;line-height:1.4"><strong>Test copy · Fictional expenses</strong> — Your real V1 records are never accessed. Refresh to reset.</p>
 <header id="v2-header"><h1>Luy Note <small style="font-size:11px;font-weight:600;letter-spacing:0;color:#427661">V2 PREVIEW</small></h1><button id="open-settings" type="button" class="subtle-button">⚙ Settings</button></header>
     <button id="add-expense-button">+ Add Expense</button>
     <div id="month-navigation">
@@ -1437,6 +1450,18 @@ p { margin:6px 0; }
       <button id="restore-json-button" type="button" disabled>Replace data from selected backup</button>
     </section>
 
+    <section id="csv-import-controls" class="calendar-panel" aria-label="Import previous V1 CSV expenses">
+      <h3>Bring your previous expenses</h3>
+      <p class="calendar-help">Import your older Luy Note V1 monthly CSV files. Existing expenses stay in the same history; matching entries will not be added twice.</p>
+      <label for="import-csv-file" class="csv-import-label">Choose a V1 CSV export</label>
+      <input id="import-csv-file" type="file" accept=".csv,text/csv,text/plain">
+      <p id="import-csv-preview" class="calendar-help" role="status" aria-live="polite">Choose one CSV file to preview its transactions.</p>
+      <p class="calendar-help">Identical date, category, amount and note values are treated as matching records. Check imports carefully if you made different purchases with identical details.</p>
+      <button id="import-csv-backup" type="button" disabled>1. Download Safety Backup</button>
+      <label class="csv-import-confirm"><input id="import-csv-backup-confirmed" type="checkbox"> I have saved the safety backup of my current expenses.</label>
+      <button id="import-csv-merge" type="button" disabled>2. Merge Expenses into My History</button>
+      <p id="import-csv-result" class="calendar-help" role="status" aria-live="polite"></p>
+    </section>
     <button id="export-csv-settings" type="button" class="subtle-button">Export Monthly CSV</button>
   </section>
 
@@ -1512,7 +1537,7 @@ p { margin:6px 0; }
 
 </div>
     <script>
-/* SAFE PREVIEW — in-memory-only localStorage; real browser data is inaccessible */
+/* SAFE PREVIEW: isolated in-memory store, never reads real browser website expenses */
 const localStorage = (() => {
  const values=new Map(), now=new Date(),year=now.getFullYear(),month=String(now.getMonth()+1).padStart(2,'0'), key=d=>year+'-'+month+'-'+String(d).padStart(2,'0');
  const records=[
@@ -1854,7 +1879,139 @@ function initializeCategoryControls({storage,categorySelect}) {
 }
 
 
+/* SOURCE: v2/csv-import.mjs */
+/**
+ * V1 CSV importer. V1 exports monthly reports with a category summary followed
+ * by EXPENSES / Date,Category,Amount,Note. Summary totals are never imported.
+ * Pure and non-mutating: calling code must require user confirmation to persist.
+ */
+
+const MAX_RECORDS = 10000;
+const MAX_INPUT_BYTES = 2 * 1024 * 1024;
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function parseRows(text) {
+  if (typeof text !== 'string' || new TextEncoder().encode(text).length > MAX_INPUT_BYTES) {
+    throw new Error('CSV must be a text file smaller than 2 MB.');
+  }
+  const rows=[];
+  let row=[], cell='', quoted=false, atStart=true;
+  const value=text.replace(/^\uFEFF/,'');
+  for(let i=0;i<value.length;i++){
+    const ch=value[i];
+    if(quoted){
+      if(ch==='"' && value[i+1]==='"'){cell+='"';i++;}
+      else if(ch==='"'){quoted=false;}
+      else cell+=ch;
+    } else if(ch==='"'){
+      if(!atStart)throw new Error('Unexpected quote in CSV.');
+      quoted=true;atStart=false;
+    } else if(ch===','){
+      row.push(cell);cell='';atStart=true;
+    } else if(ch==='\n'||ch==='\r'){
+      if(ch==='\r'&&value[i+1]==='\n')i++;
+      row.push(cell);rows.push(row);
+      row=[];cell='';atStart=true;
+    } else {
+      cell+=ch;atStart=false;
+    }
+  }
+  if(quoted)throw new Error('CSV contains an unclosed quoted field.');
+  if(cell!==''||row.length){row.push(cell);rows.push(row);}
+  return rows;
+}
+
+function validDate(value){
+ if(!DATE_PATTERN.test(value))return false;
+ const [y,m,d]=value.split('-').map(Number);
+ const test=new Date(Date.UTC(y,m-1,d));
+ return test.getUTCFullYear()===y&&test.getUTCMonth()+1===m&&test.getUTCDate()===d;
+}
+
+function fingerprint(item){
+ return JSON.stringify([item.date,item.category,Math.round(item.amount*100),item.note]);
+}
+
+/** Extract only the dated expense rows from a genuine V1 monthly CSV export. */
+function parseV1ExpenseCSV(text){
+ const rows=parseRows(text);
+ const marker=rows.findIndex(row=>row.length===1&&row[0].trim()==='EXPENSES');
+ if(marker<0)throw new Error('This is not a Luy Note V1 monthly CSV (EXPENSES section missing).');
+ const heading=rows[marker+1];
+ if(!heading || heading.length!==4 || heading.map(x=>x.trim()).join(',')!=='Date,Category,Amount,Note'){
+  throw new Error('The V1 expense columns must be Date,Category,Amount,Note.');
+ }
+ const records=[];
+ for(let index=marker+2;index<rows.length;index++){
+  const row=rows[index];
+  if(row.length===1&&row[0].trim()==='')continue;
+  if(row.length!==4)throw new Error('Malformed CSV transaction on row '+(index+1)+'.');
+  const [dateRaw,categoryRaw,amountRaw,note]=row;
+  const date=dateRaw.trim(),category=categoryRaw.trim(),amountText=amountRaw.trim();
+  const amount=Number(amountText);
+  if(!validDate(date)||!category||!/^\d+(?:\.\d{1,2})?$/.test(amountText)||!Number.isFinite(amount)||amount<=0){
+    throw new Error('Invalid expense on CSV row '+(index+1)+'. No records were imported.');
+  }
+  records.push({date,category,amount,note});
+  if(records.length>MAX_RECORDS)throw new Error('CSV has too many transactions.');
+ }
+ if(!records.length)throw new Error('The CSV has no expense transactions to import.');
+ validateExpenseRecords(records);
+ return records;
+}
+
+/**
+ * Count-based reconciliation prevents accidental re-import of the same export.
+ * Existing exact-match transactions are retained, not overwritten.
+ * Two distinct real transactions sharing every field are indistinguishable
+ * from duplicates; show the limitation to the user before import.
+ */
+function prepareCSVImport(csvText,existing){
+ validateExpenseRecords(existing);
+ const incoming=parseV1ExpenseCSV(csvText);
+ const existingCounts=new Map();
+ for(const item of existing){
+  const key=fingerprint(item);
+  existingCounts.set(key,(existingCounts.get(key)||0)+1);
+ }
+ const incomingCounts=new Map(), toAdd=[];
+ for(const item of incoming){
+  const key=fingerprint(item);
+  const seen=(incomingCounts.get(key)||0)+1;
+  incomingCounts.set(key,seen);
+  if(seen>(existingCounts.get(key)||0))toAdd.push(item);
+ }
+ return {
+  incomingCount:incoming.length,
+  matchedCount:incoming.length-toAdd.length,
+  newCount:toAdd.length,
+  newRecords:toAdd,
+ };
+}
+
+/** Builds one combined array only after the caller confirms and backups succeed. */
+function buildMergedExpenses(existing,prepared,generateId=()=>crypto.randomUUID()){
+ validateExpenseRecords(existing);
+ if(!prepared||!Array.isArray(prepared.newRecords))throw new Error('No prepared CSV import.');
+ const candidate=existing.map(record=>({...record}));
+ const ids=new Set(existing.filter(r=>r.id).map(r=>r.id));
+ for(const record of prepared.newRecords){
+   let id=null;
+   for(let attempt=0;attempt<20;attempt++){
+     const next=generateId();
+     if(typeof next==='string'&&next.trim()&&!ids.has(next)){id=next;break;}
+   }
+   if(!id)throw new Error('Unable to generate a unique expense ID.');
+   ids.add(id);
+   candidate.push({...record,id});
+ }
+ validateExpenseRecords(candidate);
+ return candidate;
+}
+
+
 /* SOURCE: app.js */
+
 
 
 
@@ -1975,6 +2132,97 @@ restoreJsonButton.addEventListener("click", function () {
         restoreJsonStatus.textContent = "Restore failed: " + error.message;
     }
 });
+
+/* Merge old V1 monthly CSV exports into the same V2 expense history.
+   This never replaces the existing array; backup first, preview, and confirm. */
+const csvImportFile = document.getElementById("import-csv-file");
+const csvImportPreview = document.getElementById("import-csv-preview");
+const csvImportResult = document.getElementById("import-csv-result");
+const csvImportBackupButton = document.getElementById("import-csv-backup");
+const csvImportConfirmed = document.getElementById("import-csv-backup-confirmed");
+const csvImportMergeButton = document.getElementById("import-csv-merge");
+let csvImportText = null;
+let csvPrepared = null;
+let csvBackupInitiated = false;
+
+function clearCSVImport() {
+    csvPrepared = null;
+    csvBackupInitiated = false;
+    csvImportConfirmed.checked = false;
+    csvImportBackupButton.disabled = true;
+    csvImportMergeButton.disabled = true;
+}
+csvImportFile.addEventListener("change", async () => {
+    clearCSVImport();
+    csvImportResult.textContent = "";
+    csvImportText = null;
+    const file = csvImportFile.files?.[0];
+    if (!file) {
+        csvImportPreview.textContent = "Choose one CSV file to preview its transactions.";
+        return;
+    }
+    try {
+        if (file.size > 2 * 1024 * 1024) throw new Error("CSV exceeds 2 MB.");
+        csvImportText = await file.text();
+        csvPrepared = prepareCSVImport(csvImportText, expenses);
+        csvImportPreview.textContent =
+            "Found " + csvPrepared.incomingCount + " previous transactions. " +
+            csvPrepared.matchedCount + " already match your saved expenses. " +
+            csvPrepared.newCount + " new transaction(s) can be merged.";
+        csvImportBackupButton.disabled = csvPrepared.newCount === 0;
+        csvImportMergeButton.disabled = csvPrepared.newCount === 0;
+        if (csvPrepared.newCount === 0) csvImportResult.textContent = "Your history already includes these transactions.";
+    } catch (error) {
+        clearCSVImport();
+        csvImportPreview.textContent = "Cannot import CSV: " + error.message + " Your records were not changed.";
+    }
+});
+csvImportBackupButton.addEventListener("click", () => {
+    try {
+        downloadJsonBackup();
+        csvBackupInitiated = true;
+        csvImportResult.textContent = "Safety backup download started. Check that the JSON file was saved before continuing.";
+    } catch (error) {
+        csvBackupInitiated = false;
+        csvImportResult.textContent = "Backup failed: " + error.message;
+    }
+});
+csvImportMergeButton.addEventListener("click", () => {
+    if (!csvPrepared || csvPrepared.newCount === 0 || !csvImportText) return;
+    if (!csvBackupInitiated || !csvImportConfirmed.checked) {
+        csvImportResult.textContent = "First download and save the JSON safety backup, then check the confirmation box.";
+        return;
+    }
+    let latest;
+    try {
+        latest = prepareCSVImport(csvImportText, expenses);
+    } catch (error) {
+        clearCSVImport();
+        csvImportResult.textContent = "Please choose the CSV again: " + error.message;
+        return;
+    }
+    if (!latest.newCount) {
+        clearCSVImport();
+        csvImportResult.textContent = "These transactions are already in your history.";
+        return;
+    }
+    if (!window.confirm("Add " + latest.newCount + " previous transactions to your existing expense history? Your current transactions will be kept.")) return;
+    try {
+        const merged = buildMergedExpenses(expenses, latest);
+        persistExpenses(merged);
+        updateTotals();
+        displayHistory();
+        if (historyOpen) renderFullHistory();
+        csvImportPreview.textContent = "Imported " + latest.newCount + " expense(s) into your combined history.";
+        csvImportResult.textContent = "Import complete. Your current expenses remain in place.";
+        clearCSVImport();
+        csvImportFile.value = "";
+        csvImportText = null;
+    } catch (error) {
+        csvImportResult.textContent = "Import failed: " + error.message + " Previous records were not replaced.";
+    }
+});
+
 let editingIndex = null;
 let historyOpen = false;
 let historyReturnOnSave = false;
@@ -2054,8 +2302,7 @@ saveExpenseButton.addEventListener("click", function () {
     editingIndex = null;
     saveExpenseButton.textContent = "Save Expense";
     
-    checkInToday();
-
+    // V2 keeps historical V1 tree progress untouched; its companion is hidden.
     updateTotals();
     displayHistory();
     if (historyOpen) renderFullHistory();
@@ -2703,22 +2950,7 @@ let treeProgress = JSON.parse(
     totalCheckInDays: 0
 };
 
-    if (
-        treeProgress.totalCheckInDays > 0 &&
-        treeProgress.currentStreak === 0
-    ) {
-        treeProgress.currentStreak = 1;
-
-        if (treeProgress.longestStreak === 0) {
-            treeProgress.longestStreak = 1;
-        }
-
-        localStorage.setItem(
-            "treeProgress",
-            JSON.stringify(treeProgress)
-        );
-    }
-
+    // Preserve the existing tree progress exactly as stored in V1.\n
 treeCompanion.addEventListener("click", function () {
 
     if (treeWasDragged === true) {
