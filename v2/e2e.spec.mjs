@@ -315,3 +315,35 @@ test('touch-capable iPhone-sized controls remain tappable in compact visible are
     await expect(page.locator('#expense-form')).toBeHidden();
   } finally { await context.close(); }
 });
+
+
+test('iPhone decimal-comma keyboard saves correct numeric amount without touching earlier expenses',async ({page})=>{
+  const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('expenses')));
+  const oldTree=await page.evaluate(()=>localStorage.getItem('treeProgress'));
+  await page.locator('#add-expense-button').click();
+  await page.locator('#amount').fill('12,50');
+  await page.locator('#save-expense-button').click();
+  await expect(page.locator('#expense-form')).toBeHidden();
+  const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('expenses')));
+  expect(after.slice(0,before.length)).toEqual(before);
+  expect(after).toHaveLength(before.length+1);
+  expect(after.at(-1).amount).toBe(12.5);
+  expect(await page.evaluate(()=>localStorage.getItem('treeProgress'))).toBe(oldTree);
+});
+
+test('comma decimals work with calculator operators and invalid commas never overwrite expenses',async ({page})=>{
+  const before=await page.evaluate(()=>localStorage.getItem('expenses'));
+  await page.locator('#add-expense-button').click();
+  await page.locator('#amount').fill('5,25');
+  await page.locator('[data-operator="+"]').click();
+  await page.locator('#amount').press('2');
+  await page.locator('#calculate-amount').click();
+  await expect(page.locator('#amount')).toHaveValue('7.25');
+  expect(await page.evaluate(()=>localStorage.getItem('expenses'))).toBe(before);
+  await page.locator('#amount').fill('12,3,4');
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#save-expense-button').click();
+  expect(await page.evaluate(()=>localStorage.getItem('expenses'))).toBe(before);
+  await page.locator('#cancel-expense-button').click();
+  expect(await page.evaluate(()=>localStorage.getItem('expenses'))).toBe(before);
+});
