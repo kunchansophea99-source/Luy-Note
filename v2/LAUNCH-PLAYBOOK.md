@@ -10,7 +10,7 @@ Prepared: 29 November 2026
 1. Verify the final development commit passes **V2 Browser End-to-End Tests**, **V2 Data Safety Tests**, and **V2 Safari Test Package**. Check matching commit SHA, not older historical runs.
 2. Preserve GitHub's `v1.0.0` tag and note the actual current `main` SHA immediately before merge so application code can be reverted if needed.
 3. Review the V1-to-V2 upgrade rehearsal: real browser localStorage is simulated with fictional V1-format records on the same test origin. It must verify that opening, editing legacy labels, and adding expenses do not silently delete old records or change tree progress.
-4. Confirm published user guidance about backups and browser-specific storage. V1's **CSV export** is available but is not a restorable JSON backup. Do not claim that CSV can be restored through V2 JSON Restore.
+4. Confirm published user guidance about backups and browser-specific storage. V1's **CSV export** is supported by the separate V2 **Import V1 CSV** merge tool in Settings; it is not a JSON backup and must never be fed into JSON Restore. Users should keep the original CSV as a reference.
 5. Ensure backup/restore works after upgrade and the user can download the V2 JSON backup before any destructive action.
 
 ## Release action, only after authorization
@@ -23,7 +23,7 @@ Prepared: 29 November 2026
 ## Protect real records
 - Browser localStorage belongs to the website origin and each browser/device separately. **There are no server accounts or automatic cross-device backups**.
 - Users must not clear Safari/Chrome website data when troubleshooting. Clearing site data may delete expense history.
-- Users with important V1 data should export their existing CSV before updating. After opening V2 successfully, they should download and keep a V2 JSON backup. CSV is for reference, not a JSON Restore input.
+- Users with important V1 data should export their existing CSV before updating. After opening V2 successfully, they should download and keep a V2 JSON backup. Older CSV exports may be merged through Settings → Import V1 CSV, which requires a safety backup and confirmation; CSV is **not** a JSON Restore input.
 - A Git code rollback restores the previous app source, **not localStorage contents**. After a user has entered a V2-only category, the reverted V1 report may not show it correctly, even if the record remains in storage.
 - If an incident affects stored data, stop further writes and investigate before considering rollback, restore, or deletion. Never access or replace users' personal expense records from a development environment.
 
