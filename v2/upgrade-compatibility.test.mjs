@@ -62,7 +62,8 @@ test('a V1 browser backup and restore preserves records and dormant tree keys',(
  assert.deepEqual(before.writes,[]);
 });
 test('V2 does not automatically migrate or alter dormant tree data on load or save',()=>{
- const saveHandler=app.slice(app.indexOf('saveExpenseButton.addEventListener("click"'),app.indexOf('\nfunction updateTotals()'));\n assert.doesNotMatch(saveHandler,/\bcheckInToday\(\);/);
+ const saveHandler=app.slice(app.indexOf('saveExpenseButton.addEventListener("click"'),app.indexOf('\nfunction updateTotals()'));
+ assert.doesNotMatch(saveHandler,/\bcheckInToday\(\);/);
  assert.doesNotMatch(app,/\bmigrateExpenseIds\(/);
  assert.doesNotMatch(app,/localStorage\.removeItem\(["'](?:expenses|treeProgress|treePosition)/);
 });
