@@ -1231,3 +1231,10 @@ p { margin:6px 0; }
 #csv-import-controls .csv-import-confirm { display:flex; align-items:center; gap:9px; font-size:12px; line-height:1.4; color:var(--brown); margin:12px 0; }
 #csv-import-controls .csv-import-confirm input { flex-shrink:0; width:19px; height:19px; accent-color:var(--green); }
 #import-csv-preview, #import-csv-result { color:var(--green-dark); font-size:12px; line-height:1.5; }
+
+
+/* Expense form dismissal — easy to find, easy to tap on mobile */
+#expense-form .expense-form-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:11px; }
+#expense-form .expense-form-heading h2 { margin:0; }
+#close-expense-form { flex:0 0 40px; width:40px; min-height:40px; height:40px; margin:0; padding:0; border:1px solid var(--border); border-radius:11px; background:var(--sage); color:var(--green-dark); font-size:18px; font-weight:700; line-height:1; }
+#cancel-expense-button { width:100%; min-height:44px; margin:9px 0 0; padding:10px 13px; border:1px solid var(--border); border-radius:11px; background:white; color:var(--brown); font-size:14px; font-weight:700; box-shadow:none; }

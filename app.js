@@ -219,8 +219,32 @@ let historyMonth = currentMonth;
 let selectedHistoryDate = dateKey(currentYear, currentMonth, currentDate.getDate());
 let previewExpanded = false;
 
+function cancelExpenseForm() {
+    // Cancel only the unsaved draft; neither expenses nor tree progress is written.
+    expenseForm.classList.add("hidden");
+    categoryControls.closePicker();
+    amountInput.blur();
+    noteInput.blur();
+    dateInput.blur();
+    editingIndex = null;
+    historyReturnOnSave = false;
+    saveExpenseButton.textContent = "Save Expense";
+    amountInput.value = "";
+    noteInput.value = "";
+    dateInput.value = today;
+    categoryControls.setEditingCategory(null);
+    if (historyOpen) {
+        document.getElementById("selected-day-detail").scrollIntoView({behavior:"smooth",block:"start"});
+    } else {
+        window.scrollTo({top:0,behavior:"smooth"});
+    }
+}
+document.getElementById("close-expense-form").addEventListener("click", cancelExpenseForm);
+document.getElementById("cancel-expense-button").addEventListener("click", cancelExpenseForm);
+
 addExpenseButton.addEventListener("click", function () {
     editingIndex = null;
+    historyReturnOnSave = false;
 
     amountInput.value = "";
     noteInput.value = "";
