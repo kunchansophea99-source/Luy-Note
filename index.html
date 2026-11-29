@@ -221,7 +221,9 @@
       <input id="import-csv-file" type="file" accept=".csv,text/csv,text/plain">
       <p id="import-csv-preview" class="calendar-help" role="status" aria-live="polite">Choose one CSV file to preview its transactions.</p>
       <p class="calendar-help">Identical date, category, amount and note values are treated as matching records. Check imports carefully if you made different purchases with identical details.</p>
-      <button id="import-csv-merge" type="button" disabled>Merge Expenses into My History</button>
+      <button id="import-csv-backup" type="button" disabled>1. Download Safety Backup</button>
+      <label class="csv-import-confirm"><input id="import-csv-backup-confirmed" type="checkbox"> I have saved the safety backup of my current expenses.</label>
+      <button id="import-csv-merge" type="button" disabled>2. Merge Expenses into My History</button>
       <p id="import-csv-result" class="calendar-help" role="status" aria-live="polite"></p>
     </section>
     <button id="export-csv-settings" type="button" class="subtle-button">Export Monthly CSV</button>
