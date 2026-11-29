@@ -9,12 +9,12 @@
 - Calendar: selection, daily totals, day-specific add, daily transaction edit/delete.
 - Monthly category and week detail views: tap-to-open transaction detail and edit/delete.
 - Add Expense: calculator, note, date, icon picker, category preferences in settings.
-- Monthly CSV export; JSON backup and guarded restore.
+- Monthly CSV export; **safe import of V1 monthly CSV expenses into the same history**, using a preview, duplicate reconciliation, saved safety backup and explicit confirmation; JSON backup and guarded restore.
 - Visual design refined for compact, legible transaction cards, consistent amount alignment, and an energetic warm green palette.
 - Hidden tree UI while retaining prior storage data.
 
 ## Compatibility
-- V1 stored an `expenses` JSON array at the localStorage key `expenses` with fields `amount`, `category`, `note`, `date`. V2 reads that format without automatically rewriting it.
+- Existing same-browser V1 expenses are already read together with new V2 records; CSV import is an optional way to bring additional old monthly exports or records from another device into that combined history. CSV files have no tree-progress data.\n- V1 stored an `expenses` JSON array at the localStorage key `expenses` with fields `amount`, `category`, `note`, `date`. V2 reads that format without automatically rewriting it.
 - New expense IDs are assigned on creation; existing V1 records without IDs are valid. The optional ID migration utility is not wired into startup.
 - V1's `treeProgress` and `treePosition` keys are kept. The dormant tree is not changed on V2 startup or saving an expense (release candidate fix).
 - Backup/restore validates input, requires an explicit confirmation and safety copy, and attempts rollback after a failed write.
