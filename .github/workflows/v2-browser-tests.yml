@@ -8,6 +8,14 @@ on:
       - 'index.html'
       - 'style.css'
       - '.github/workflows/v2-browser-tests.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'v2/**'
+      - 'app.js'
+      - 'index.html'
+      - 'style.css'
+      - '.github/workflows/v2-browser-tests.yml'
   workflow_dispatch:
 jobs:
   chromium:
