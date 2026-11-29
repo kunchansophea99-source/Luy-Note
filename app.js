@@ -198,8 +198,7 @@ saveExpenseButton.addEventListener("click", function () {
     editingIndex = null;
     saveExpenseButton.textContent = "Save Expense";
     
-    checkInToday();
-
+    // V2 keeps historical V1 tree progress untouched; its companion is hidden.
     updateTotals();
     displayHistory();
     if (historyOpen) renderFullHistory();
@@ -847,22 +846,7 @@ let treeProgress = JSON.parse(
     totalCheckInDays: 0
 };
 
-    if (
-        treeProgress.totalCheckInDays > 0 &&
-        treeProgress.currentStreak === 0
-    ) {
-        treeProgress.currentStreak = 1;
-
-        if (treeProgress.longestStreak === 0) {
-            treeProgress.longestStreak = 1;
-        }
-
-        localStorage.setItem(
-            "treeProgress",
-            JSON.stringify(treeProgress)
-        );
-    }
-
+    // Preserve the existing tree progress exactly as stored in V1.\n
 treeCompanion.addEventListener("click", function () {
 
     if (treeWasDragged === true) {
