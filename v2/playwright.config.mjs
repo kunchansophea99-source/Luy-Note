@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: '.',
-  testMatch: 'e2e.spec.mjs',
+  testMatch: ['e2e.spec.mjs', 'upgrade.e2e.spec.mjs'],
   timeout: 30_000,
   expect: { timeout: 7000 },
   retries: process.env.CI ? 1 : 0,
