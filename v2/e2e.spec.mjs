@@ -251,3 +251,67 @@ test('toolbar replaces double operators, handles caret insertion, and saves only
   expect(values.at(-1).amount).toBe(9);
   expect(values).toHaveLength(5);
 });
+
+
+for(const width of [320,375,390,430]){
+  test('expense form fits iPhone-sized '+width+'px viewport without clipped controls or data changes',async ({page})=>{
+    await page.setViewportSize({width,height:700});
+    const before=await page.evaluate(()=>({
+      expenses:localStorage.getItem('expenses'),
+      treeProgress:localStorage.getItem('treeProgress'),
+      treePosition:localStorage.getItem('treePosition')
+    }));
+    await page.locator('#add-expense-button').click();
+    await expect(page.locator('#expense-form')).toBeVisible();
+    const geometry=await page.evaluate(()=>{
+      const selectors=['#expense-form','#amount','.calculator-toolbar','#calculate-amount',
+        '#category-picker-button','#date','#note','#save-expense-button','#cancel-expense-button','#close-expense-form'];
+      const nodes=selectors.map(selector=>{
+        const el=document.querySelector(selector), r=el.getBoundingClientRect();
+        return {selector,left:r.left,right:r.right,width:r.width,height:r.height};
+      });
+      const operators=[...document.querySelectorAll('.calculator-toolbar button')].map(el=>{
+        const r=el.getBoundingClientRect();
+        return {left:r.left,right:r.right,width:r.width,height:r.height};
+      });
+      return {screen:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,nodes,operators};
+    });
+    expect(geometry.scroll).toBeLessThanOrEqual(geometry.screen);
+    for(const item of [...geometry.nodes,...geometry.operators]){
+      expect(item.left).toBeGreaterThanOrEqual(0);
+      expect(item.right).toBeLessThanOrEqual(width+0.5);
+    }
+    for(const item of geometry.operators){
+      expect(item.height).toBeGreaterThanOrEqual(44);
+      expect(item.width).toBeGreaterThanOrEqual(44);
+    }
+    await page.locator('#amount').fill('12');
+    await page.locator('[data-operator="+"]').click();
+    await page.locator('#amount').press('3');
+    await page.locator('#calculate-amount').click();
+    await expect(page.locator('#amount')).toHaveValue('15');
+    await page.locator('#cancel-expense-button').click();
+    expect(await page.evaluate(()=>({
+      expenses:localStorage.getItem('expenses'),
+      treeProgress:localStorage.getItem('treeProgress'),
+      treePosition:localStorage.getItem('treePosition')
+    }))).toEqual(before);
+  });
+}
+test('touch-capable iPhone-sized controls remain tappable in compact visible area',async ({browser})=>{
+  const context=await browser.newContext({viewport:{width:375,height:667},hasTouch:true,isMobile:true,deviceScaleFactor:3});
+  try {
+    const page=await context.newPage();
+    await page.clock.install({time:new Date('2026-11-29T12:00:00')});
+    await page.goto('http://127.0.0.1:4173/');
+    await page.locator('#add-expense-button').tap();
+    await page.locator('#amount').fill('8');
+    await page.locator('[data-operator="×"]').tap();
+    await expect(page.locator('#amount')).toHaveValue('8×');
+    await page.locator('#amount').press('2');
+    await page.locator('#calculate-amount').tap();
+    await expect(page.locator('#amount')).toHaveValue('16');
+    await page.locator('#close-expense-form').tap();
+    await expect(page.locator('#expense-form')).toBeHidden();
+  } finally { await context.close(); }
+});
