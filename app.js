@@ -2,6 +2,7 @@ import { readExpensesSafely, createBackup, prepareRestore, applyRestore, validat
 import { dateKey, calendarDays, dayExpenses, dayTotal } from './v2/calendar.mjs';
 import {CATEGORY_LIBRARY, canonicalCategory, categoryInfo, monthCategoryTotals, weekRecords} from './v2/categories.mjs';
 import { calculateAmount, initializeCategoryControls } from './v2/form-controls.mjs';
+import { prepareCSVImport, buildMergedExpenses } from './v2/csv-import.mjs';
 
 const addExpenseButton = document.getElementById("add-expense-button");
 const expenseForm = document.getElementById("expense-form");
@@ -119,6 +120,97 @@ restoreJsonButton.addEventListener("click", function () {
         restoreJsonStatus.textContent = "Restore failed: " + error.message;
     }
 });
+
+/* Merge old V1 monthly CSV exports into the same V2 expense history.
+   This never replaces the existing array; backup first, preview, and confirm. */
+const csvImportFile = document.getElementById("import-csv-file");
+const csvImportPreview = document.getElementById("import-csv-preview");
+const csvImportResult = document.getElementById("import-csv-result");
+const csvImportBackupButton = document.getElementById("import-csv-backup");
+const csvImportConfirmed = document.getElementById("import-csv-backup-confirmed");
+const csvImportMergeButton = document.getElementById("import-csv-merge");
+let csvImportText = null;
+let csvPrepared = null;
+let csvBackupInitiated = false;
+
+function clearCSVImport() {
+    csvPrepared = null;
+    csvBackupInitiated = false;
+    csvImportConfirmed.checked = false;
+    csvImportBackupButton.disabled = true;
+    csvImportMergeButton.disabled = true;
+}
+csvImportFile.addEventListener("change", async () => {
+    clearCSVImport();
+    csvImportResult.textContent = "";
+    csvImportText = null;
+    const file = csvImportFile.files?.[0];
+    if (!file) {
+        csvImportPreview.textContent = "Choose one CSV file to preview its transactions.";
+        return;
+    }
+    try {
+        if (file.size > 2 * 1024 * 1024) throw new Error("CSV exceeds 2 MB.");
+        csvImportText = await file.text();
+        csvPrepared = prepareCSVImport(csvImportText, expenses);
+        csvImportPreview.textContent =
+            "Found " + csvPrepared.incomingCount + " previous transactions. " +
+            csvPrepared.matchedCount + " already match your saved expenses. " +
+            csvPrepared.newCount + " new transaction(s) can be merged.";
+        csvImportBackupButton.disabled = csvPrepared.newCount === 0;
+        csvImportMergeButton.disabled = csvPrepared.newCount === 0;
+        if (csvPrepared.newCount === 0) csvImportResult.textContent = "Your history already includes these transactions.";
+    } catch (error) {
+        clearCSVImport();
+        csvImportPreview.textContent = "Cannot import CSV: " + error.message + " Your records were not changed.";
+    }
+});
+csvImportBackupButton.addEventListener("click", () => {
+    try {
+        downloadJsonBackup();
+        csvBackupInitiated = true;
+        csvImportResult.textContent = "Safety backup download started. Check that the JSON file was saved before continuing.";
+    } catch (error) {
+        csvBackupInitiated = false;
+        csvImportResult.textContent = "Backup failed: " + error.message;
+    }
+});
+csvImportMergeButton.addEventListener("click", () => {
+    if (!csvPrepared || csvPrepared.newCount === 0 || !csvImportText) return;
+    if (!csvBackupInitiated || !csvImportConfirmed.checked) {
+        csvImportResult.textContent = "First download and save the JSON safety backup, then check the confirmation box.";
+        return;
+    }
+    let latest;
+    try {
+        latest = prepareCSVImport(csvImportText, expenses);
+    } catch (error) {
+        clearCSVImport();
+        csvImportResult.textContent = "Please choose the CSV again: " + error.message;
+        return;
+    }
+    if (!latest.newCount) {
+        clearCSVImport();
+        csvImportResult.textContent = "These transactions are already in your history.";
+        return;
+    }
+    if (!window.confirm("Add " + latest.newCount + " previous transactions to your existing expense history? Your current transactions will be kept.")) return;
+    try {
+        const merged = buildMergedExpenses(expenses, latest);
+        persistExpenses(merged);
+        updateTotals();
+        displayHistory();
+        if (historyOpen) renderFullHistory();
+        csvImportPreview.textContent = "Imported " + latest.newCount + " expense(s) into your combined history.";
+        csvImportResult.textContent = "Import complete. Your current expenses remain in place.";
+        clearCSVImport();
+        csvImportFile.value = "";
+        csvImportText = null;
+    } catch (error) {
+        csvImportResult.textContent = "Import failed: " + error.message + " Previous records were not replaced.";
+    }
+});
+
 let editingIndex = null;
 let historyOpen = false;
 let historyReturnOnSave = false;
