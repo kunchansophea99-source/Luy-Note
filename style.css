@@ -1238,3 +1238,24 @@ p { margin:6px 0; }
 #expense-form .expense-form-heading h2 { margin:0; }
 #close-expense-form { flex:0 0 40px; width:40px; min-height:40px; height:40px; margin:0; padding:0; border:1px solid var(--border); border-radius:11px; background:var(--sage); color:var(--green-dark); font-size:18px; font-weight:700; line-height:1; }
 #cancel-expense-button { width:100%; min-height:44px; margin:9px 0 0; padding:10px 13px; border:1px solid var(--border); border-radius:11px; background:white; color:var(--brown); font-size:14px; font-weight:700; box-shadow:none; }
+
+
+/* iPhone expense-entry polish (320–430px). Changes are visual only:
+   no transaction, category, backup or storage behavior is modified. */
+#expense-form { box-sizing:border-box; max-width:100%; min-width:0; }
+#expense-form .amount-calculator, #expense-form .calculator-toolbar { min-width:0; max-width:100%; }
+#expense-form #amount { width:100%; min-width:0; box-sizing:border-box; }
+#expense-form .calculator-toolbar { grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; }
+#expense-form .calculator-toolbar button { -webkit-appearance:none; appearance:none; -webkit-tap-highlight-color:transparent; font-size:18px; line-height:1; white-space:nowrap; }
+#expense-form .calculator-toolbar button:active { filter:brightness(.94); }
+#expense-form #amount, #expense-form #category-picker-button, #expense-form #date, #expense-form #note { scroll-margin-bottom:85px; }
+#expense-form .expense-form-heading { min-width:0; }
+#expense-form .expense-form-heading h2 { min-width:0; }
+#expense-form #close-expense-form { flex:0 0 44px; width:44px; height:44px; min-height:44px; }
+#expense-form #save-expense-button, #expense-form #cancel-expense-button { min-height:46px; }
+@media (max-width:360px) {
+ #expense-form { padding:13px; }
+ #expense-form .calculator-toolbar { gap:5px; }
+ #expense-form .calculator-toolbar button { min-height:44px; }
+ #expense-form .calculator-help { font-size:11px; line-height:1.4; }
+}
