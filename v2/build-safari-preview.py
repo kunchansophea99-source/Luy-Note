@@ -16,6 +16,7 @@ source_files=[
   ROOT/'v2'/'calendar.mjs',
   ROOT/'v2'/'categories.mjs',
   ROOT/'v2'/'form-controls.mjs',
+  ROOT/'v2'/'csv-import.mjs',
   ROOT/'app.js',
 ]
 js=[]
