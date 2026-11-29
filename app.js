@@ -278,9 +278,16 @@ function createDetailTransaction(item, showDate=false) {
     const record=item.expense;
     const row=document.createElement("article");
     row.className="detail-transaction";
-    const head=document.createElement("strong");
+    const head=document.createElement("div");
+    head.className="transaction-head";
     const info=categoryInfo(record.category);
-    head.textContent=info.icon+" "+info.key+" · $"+record.amount.toFixed(2);
+    const name=document.createElement("strong");
+    name.className="transaction-name";
+    name.textContent=info.icon+" "+info.key;
+    const amount=document.createElement("strong");
+    amount.className="transaction-amount";
+    amount.textContent="$"+record.amount.toFixed(2);
+    head.append(name,amount);
     row.appendChild(head);
     if(record.note||showDate){
         const desc=document.createElement("p");
@@ -412,8 +419,15 @@ function displayHistory() {
     year: "numeric"
         }); 
 
-        const heading = document.createElement("strong");
-        heading.textContent = categoryInfo(expense.category).icon + " " + categoryInfo(expense.category).key + " - $" + expense.amount.toFixed(2);
+        const heading = document.createElement("div");
+        heading.className = "transaction-head";
+        const name = document.createElement("strong");
+        name.className = "transaction-name";
+        name.textContent = categoryInfo(expense.category).icon + " " + categoryInfo(expense.category).key;
+        const amount = document.createElement("strong");
+        amount.className = "transaction-amount";
+        amount.textContent = "$" + expense.amount.toFixed(2);
+        heading.append(name, amount);
         expenseItem.appendChild(heading);
         const dateText = document.createElement("p");
         dateText.textContent = friendlyDate;
@@ -628,8 +642,15 @@ function renderFullHistory() {
     for(const item of items) {
         const row=document.createElement("article");
         row.className="daily-expense-item";
-        const heading=document.createElement("strong");
-        heading.textContent=categoryInfo(item.expense.category).icon+" "+categoryInfo(item.expense.category).key+" · $"+item.expense.amount.toFixed(2);
+        const heading=document.createElement("div");
+        heading.className="transaction-head";
+        const name=document.createElement("strong");
+        name.className="transaction-name";
+        name.textContent=categoryInfo(item.expense.category).icon+" "+categoryInfo(item.expense.category).key;
+        const amount=document.createElement("strong");
+        amount.className="transaction-amount";
+        amount.textContent="$"+item.expense.amount.toFixed(2);
+        heading.append(name,amount);
         row.appendChild(heading);
         if(item.expense.note){
             const note=document.createElement("p");
