@@ -3,7 +3,7 @@
 <html>
 <head>
     <meta charset="UTF-8">
-   <title>Luy Note V2 — Online Test Copy</title>
+   <title>Luy Note V2 — Design Review Preview</title>
    <meta name="viewport" content="width=device-width, initial-scale=1.0">
    <style>
 body {
@@ -1074,13 +1074,166 @@ body.settings-open #v2-settings-panel {display:block;}
   border-radius: 20px 20px 12px 12px;
 }
 
+
+/* ===========================================================
+   V2 DESIGN REFINEMENT — one intentional, mobile-first system
+   Compact density · rich accents · reliable contrast
+   =========================================================== */
+:root {
+  --cream: #FBF8F1;
+  --cream-light: #FFFFFF;
+  --green: #257458;
+  --green-dark: #183D35;
+  --sage: #E4F2E9;
+  --brown: #263A35;
+  --brown-light: #637770;
+  --border: #E3E9E2;
+  --accent-coral: #EE875D;
+  --accent-yellow: #F3C660;
+  --accent-lilac: #9C89C8;
+  --shadow-soft: 0 2px 10px rgba(27,58,47,.045);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 22px 18px max(32px,env(safe-area-inset-bottom));
+  background: var(--cream);
+  color: var(--brown);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+h1,h2,h3,p { overflow-wrap: break-word; }
+h1 { color:var(--green-dark); font-size:27px; letter-spacing:-.85px; line-height:1.15; font-weight:800; margin:0; }
+h2 { margin:23px 0 11px; color:var(--green-dark); font-size:17px; font-weight:750; letter-spacing:-.35px; line-height:1.3; }
+h3 { color:var(--green-dark); font-size:15px; font-weight:700; line-height:1.35; }
+button { font-family:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--green); outline-offset:2px; }
+p { margin:6px 0; }
+#v2-header { min-height:36px; margin:0 0 15px; }
+#v2-header h1 { font-size:27px; }
+#open-settings { font-size:12px; min-height:36px; padding:8px 12px; color:var(--green-dark); background:#E4F2E9; border-radius:11px; }
+#add-expense-button {
+  min-height:49px; margin:0 0 17px; padding:12px 16px;
+  font-size:15px; font-weight:750; letter-spacing:.02em; background:var(--green);
+  color:white; border:0; border-radius:13px;
+  box-shadow: 0 3px 8px rgba(37,116,88,.12);
+}
+#month-navigation { margin:0 0 10px; gap:9px; }
+#month-navigation p { font-size:15px; font-weight:700; color:var(--green-dark); }
+#month-navigation button { height:36px; width:38px; font-size:18px; border-radius:10px; background:white; }
+#monthly-summary {
+  background:linear-gradient(130deg,#DDF0E5 0%,#EAF5E9 72%,#F3F2DB 100%);
+  border:1px solid #CDE5D4; border-radius:17px; padding:18px 19px;
+  margin:0 0 21px;
+}
+#spent-label { color:#486A5D; font-size:10px; font-weight:750; letter-spacing:.11em; margin:0 0 4px; }
+#monthly-total { color:var(--green-dark); font-size:36px; font-weight:800; letter-spacing:-1.3px; font-variant-numeric:tabular-nums; line-height:1.16; }
+#spending-visual { margin:0; }
+#spending-visual h2 { margin:0 0 11px; }
+#spending-bars { border-color:var(--border); border-radius:15px; padding:13px 15px 10px; box-shadow:var(--shadow-soft); }
+.category-detail-button { padding:6px 0 8px; margin:0 0 5px; border-radius:7px; }
+.category-detail-button:last-child { margin-bottom:0; }
+.category-detail-button .spending-bar-info { margin-bottom:6px; gap:10px; align-items:flex-start; }
+.spending-bar-info { font-size:13px; line-height:1.3; }
+.spending-bar-info > span:first-child { min-width:0; font-weight:650; color:var(--brown); }
+.category-amount { flex-shrink:0; line-height:1.2; gap:3px; }
+.category-amount strong { font-size:13px; color:var(--green-dark); font-variant-numeric:tabular-nums; }
+.category-amount small { font-size:10px; color:var(--brown-light); }
+.spending-bar-track { height:7px; background:#EEF0EB; }
+#daily-calendar-preview { margin:17px 0 22px; }
+.calendar-panel { border-color:var(--border); background:white; border-radius:15px; padding:14px 15px; box-shadow:var(--shadow-soft); }
+.calendar-heading { gap:9px; }
+.calendar-heading h2 { font-size:17px; margin:0; }
+.calendar-heading button, .subtle-button { font-size:12px; font-weight:700; padding:8px 10px; line-height:1.3; border-radius:10px; }
+.calendar-help { color:var(--brown-light); font-size:12px; line-height:1.4; margin:8px 0; }
+.calendar-day { background:#F4F7F3; }
+.calendar-day.selected { background:var(--green); color:white; }
+.calendar-day.today { border-color:#74AD8E; }
+.calendar-weekdays { color:#61756B; }
+#weekly-list { gap:8px; margin:0 0 22px; }
+#weekly-list .week-row { padding:11px 13px; min-height:68px; border-radius:13px; box-shadow:var(--shadow-soft); }
+.week-info { gap:2px; }
+.week-info strong { color:var(--green-dark); font-size:13px; }
+.week-info small { color:var(--brown-light); font-size:11px; }
+.week-row > strong { font-size:14px; letter-spacing:-.2px; color:var(--green-dark); font-variant-numeric:tabular-nums; }
+#recent-expenses-title { margin:0; }
+#expense-history { margin:10px 0 0; }
+#expense-history > div {
+  margin:0 0 7px; padding:11px 13px 10px;
+  border:1px solid var(--border); border-radius:13px;
+  line-height:1.35; box-shadow:var(--shadow-soft);
+  background:white; color:var(--brown);
+}
+.transaction-head { display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0; }
+.transaction-name { min-width:0; flex:1; text-align:left; font-size:13px; font-weight:700; color:var(--green-dark); }
+.transaction-amount { flex-shrink:0; text-align:right; font-size:15px; font-weight:800; color:var(--green-dark); font-variant-numeric:tabular-nums; letter-spacing:-.25px; }
+#expense-history > div .transaction-name { font-size:13px; }
+#expense-history > div .transaction-amount { font-size:15px; }
+#expense-history > div p, .detail-transaction p, .daily-expense-item p {
+  color:var(--brown-light); font-size:11px; line-height:1.3;
+  margin:3px 0 0;
+}
+#expense-history button, .detail-transaction-actions button, .daily-expense-actions button {
+  width:auto; min-height:30px; margin:7px 6px 0 0;
+  padding:5px 10px; border:1px solid #D7E9DB; border-radius:8px;
+  color:var(--green-dark); background:#EDF6EF; font-size:11px; font-weight:700;
+  box-shadow:none;
+}
+#expense-history button.delete-expense-button { color:#965448; background:#FFF1EC; border-color:#F1DED7; }
+.detail-transaction, .daily-expense-item { padding:10px 0; border-color:var(--border); }
+.detail-transaction .transaction-name, .daily-expense-item .transaction-name { font-size:13px; }
+.detail-transaction .transaction-amount, .daily-expense-item .transaction-amount { font-size:14px; }
+.detail-transaction-actions, .daily-expense-actions { gap:3px; }
+.week-day-group { color:var(--green-dark); margin:13px 0 3px; font-size:12px; font-weight:750; }
+#week-detail, #category-detail-sheet { background:var(--cream); padding:17px 17px max(22px,env(safe-area-inset-bottom)); }
+#week-detail h2, #category-detail-sheet h2 { font-size:19px; margin:2px 40px 5px 0; }
+#week-detail h3, #category-detail-total { color:var(--green); font-size:18px; margin:4px 0 10px; }
+#category-detail-subtitle { color:var(--brown-light); font-size:11px; }
+#week-detail-transactions, #category-detail-transactions { background:white; border:1px solid var(--border); border-radius:13px; padding:2px 12px; }
+#week-detail-transactions .detail-transaction:last-child, #category-detail-transactions .detail-transaction:last-child { border-bottom:0; }
+#full-history-view { margin:0; }
+.selected-day-detail { margin-top:16px; padding-top:12px; }
+.selected-day-detail h3 { font-size:15px; }
+#selected-day-total { font-size:13px; color:var(--green); margin:4px 0 8px; }
+#expense-form { padding:17px; margin-top:0; border-radius:16px; }
+#expense-form h2 { margin:0 0 13px; font-size:19px; }
+#expense-form label { margin:12px 0 5px; color:var(--green-dark); font-size:12px; }
+#expense-form input, #expense-form select, #category-picker-button {
+  font-size:16px; min-height:44px; color:var(--brown); border-color:#D8E4DB; border-radius:11px;
+}
+#category-picker-button { padding:10px 12px; }
+.category-picker-option { min-height:41px; padding:9px 11px; }
+.calculator-help { color:var(--brown-light); font-size:11px; }
+#calculate-amount { background:#E2F0E6; color:var(--green-dark); }
+#save-expense-button { min-height:47px; background:var(--green); font-size:15px; }
+#v2-settings-panel { margin:0 0 20px; }
+#v2-settings-panel .calendar-panel { margin:13px 0; }
+#v2-settings-panel h3 { font-size:15px; }
+.category-preference-row { padding:9px 4px; font-size:13px; }
+#data-safety-controls { background:white !important; border-color:var(--border) !important; }
+#export-button { padding:12px; margin:7px 0 0; font-size:13px; }
+@media (max-width:375px) {
+ body { padding-left:13px; padding-right:13px; }
+ #monthly-total { font-size:33px; }
+ #spending-bars { padding:12px; }
+ .calendar-panel { padding:12px; }
+ #weekly-list .week-row { padding:10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+ *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important; }
+}
+
 </style>
    
    
 </head>
 
-<p role="note" style="border-radius:12px;background:#E7F0E9;padding:11px;font-size:12px;line-height:1.4"><strong>Safe V2 test copy:</strong> Uses fictional expenses only. Your actions in this preview do not read or change V1 records. Refresh to reset.</p>
-<header id="v2-header"><h1>Luy Note <small style="font-size:12px;font-weight:500">V2 TEST COPY</small></h1><button id="open-settings" type="button" class="subtle-button">⚙ Settings</button></header>
+<p role="note" style="border-radius:11px;background:#E4F2E9;padding:9px 12px;margin:0 0 15px;font-size:11px;color:#285E4A;line-height:1.4"><strong>Design review · Fictional expenses</strong> — Changes here do not affect your real records. Refresh to reset.</p>
+<header id="v2-header"><h1>Luy Note <small style="font-size:11px;font-weight:600;letter-spacing:0;color:#427661">V2 PREVIEW</small></h1><button id="open-settings" type="button" class="subtle-button">⚙ Settings</button></header>
     <button id="add-expense-button">+ Add Expense</button>
     <div id="month-navigation">
     <button id="previous-month-button">←</button>
@@ -1359,11 +1512,9 @@ body.settings-open #v2-settings-panel {display:block;}
 
 </div>
     <script>
-/* V2 PREVIEW: an in-memory-only localStorage stand-in. Never reads/writes the origin's real browser storage. */
+/* SAFE PREVIEW — in-memory-only localStorage; real browser data is inaccessible */
 const localStorage = (() => {
- const values = new Map();
- const now = new Date(),year=now.getFullYear(),month=String(now.getMonth()+1).padStart(2,'0');
- const key=day=>year+'-'+month+'-'+String(day).padStart(2,'0');
+ const values=new Map(), now=new Date(),year=now.getFullYear(),month=String(now.getMonth()+1).padStart(2,'0'), key=d=>year+'-'+month+'-'+String(d).padStart(2,'0');
  const records=[
   {amount:5,category:'Food',note:'Lunch',date:key(2)},
   {amount:3.5,category:'Drinks',note:'Coffee',date:key(2)},
@@ -1983,9 +2134,16 @@ function createDetailTransaction(item, showDate=false) {
     const record=item.expense;
     const row=document.createElement("article");
     row.className="detail-transaction";
-    const head=document.createElement("strong");
+    const head=document.createElement("div");
+    head.className="transaction-head";
     const info=categoryInfo(record.category);
-    head.textContent=info.icon+" "+info.key+" · $"+record.amount.toFixed(2);
+    const name=document.createElement("strong");
+    name.className="transaction-name";
+    name.textContent=info.icon+" "+info.key;
+    const amount=document.createElement("strong");
+    amount.className="transaction-amount";
+    amount.textContent="$"+record.amount.toFixed(2);
+    head.append(name,amount);
     row.appendChild(head);
     if(record.note||showDate){
         const desc=document.createElement("p");
@@ -2117,8 +2275,15 @@ function displayHistory() {
     year: "numeric"
         }); 
 
-        const heading = document.createElement("strong");
-        heading.textContent = categoryInfo(expense.category).icon + " " + categoryInfo(expense.category).key + " - $" + expense.amount.toFixed(2);
+        const heading = document.createElement("div");
+        heading.className = "transaction-head";
+        const name = document.createElement("strong");
+        name.className = "transaction-name";
+        name.textContent = categoryInfo(expense.category).icon + " " + categoryInfo(expense.category).key;
+        const amount = document.createElement("strong");
+        amount.className = "transaction-amount";
+        amount.textContent = "$" + expense.amount.toFixed(2);
+        heading.append(name, amount);
         expenseItem.appendChild(heading);
         const dateText = document.createElement("p");
         dateText.textContent = friendlyDate;
@@ -2333,8 +2498,15 @@ function renderFullHistory() {
     for(const item of items) {
         const row=document.createElement("article");
         row.className="daily-expense-item";
-        const heading=document.createElement("strong");
-        heading.textContent=categoryInfo(item.expense.category).icon+" "+categoryInfo(item.expense.category).key+" · $"+item.expense.amount.toFixed(2);
+        const heading=document.createElement("div");
+        heading.className="transaction-head";
+        const name=document.createElement("strong");
+        name.className="transaction-name";
+        name.textContent=categoryInfo(item.expense.category).icon+" "+categoryInfo(item.expense.category).key;
+        const amount=document.createElement("strong");
+        amount.className="transaction-amount";
+        amount.textContent="$"+item.expense.amount.toFixed(2);
+        heading.append(name,amount);
         row.appendChild(heading);
         if(item.expense.note){
             const note=document.createElement("p");
