@@ -1,7 +1,10 @@
 import {CATEGORY_LIBRARY, canonicalCategory, validateCategoryPreferences} from './categories.mjs';
 const STORAGE_KEY='categoryPreferencesV2';
 export function calculateAmount(value) {
-  const expr=String(value).replace(/\s/g,'').replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+  // Accept decimal commas from iPhone keyboards configured for comma-decimal locales.
+  // The amount field uses commas ONLY as decimal separators, never thousands separators.
+  // Normalize for calculation, but save the numeric result using the existing data format.
+  const expr=String(value).replace(/\s/g,'').replace(/,/g,'.').replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
   if(!/^\d*\.?\d+(?:[+\-*/]\d*\.?\d+)*$/.test(expr))throw new Error('Enter a valid amount such as 5+3 or 12/2.');
   const tokens=expr.match(/\d*\.?\d+|[+\-*/]/g);
   const values=[Number(tokens[0])],ops=[];
