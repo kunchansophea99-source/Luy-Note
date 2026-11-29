@@ -194,3 +194,60 @@ test('cancel editing does not change original expense and calendar history stays
   await expect(page.locator('#selected-day-total')).toContainText('$8.50');
   expect(await page.evaluate(()=>localStorage.getItem('expenses'))).toBe(before);
 });
+
+
+test('iPhone-size calculator toolbar supports all operators, caret entry and preserves saved data until Save',async ({page})=>{
+  const before=await page.evaluate(()=>localStorage.getItem('expenses'));
+  await page.locator('#add-expense-button').click();
+  await expect(page.locator('#amount')).toHaveAttribute('inputmode','decimal');
+  const operators=page.locator('.calculator-operator');
+  await expect(operators).toHaveCount(4);
+  for(const button of await operators.all()){
+    const dimensions=await button.evaluate(el=>({height:el.getBoundingClientRect().height,width:el.getBoundingClientRect().width}));
+    expect(dimensions.height).toBeGreaterThanOrEqual(44);
+    expect(dimensions.width).toBeGreaterThanOrEqual(44);
+  }
+  await page.locator('#amount').fill('10');
+  await page.locator('[data-operator="+"]').click();
+  await expect(page.locator('#amount')).toHaveValue('10+');
+  await expect(page.locator('#amount')).toBeFocused();
+  await page.locator('#amount').press('2');
+  await page.locator('#calculate-amount').click();
+  await expect(page.locator('#amount')).toHaveValue('12');
+  await page.locator('[data-operator="−"]').click();
+  await page.locator('#amount').press('3');
+  await page.locator('#calculate-amount').click();
+  await expect(page.locator('#amount')).toHaveValue('9');
+  await page.locator('[data-operator="×"]').click();
+  await page.locator('#amount').press('2');
+  await page.locator('#calculate-amount').click();
+  await expect(page.locator('#amount')).toHaveValue('18');
+  await page.locator('[data-operator="÷"]').click();
+  await page.locator('#amount').press('3');
+  await page.locator('#calculate-amount').click();
+  await expect(page.locator('#amount')).toHaveValue('6');
+  expect(await page.evaluate(()=>localStorage.getItem('expenses'))).toBe(before);
+  await page.locator('#cancel-expense-button').click();
+  expect(await page.evaluate(()=>localStorage.getItem('expenses'))).toBe(before);
+});
+
+test('toolbar replaces double operators, handles caret insertion, and saves only valid calculation',async ({page})=>{
+  await page.locator('#add-expense-button').click();
+  await page.locator('#amount').fill('12');
+  await page.locator('[data-operator="+"]').click();
+  await page.locator('[data-operator="×"]').click();
+  await expect(page.locator('#amount')).toHaveValue('12×');
+  await page.locator('#amount').press('3');
+  await page.locator('#calculate-amount').click();
+  await expect(page.locator('#amount')).toHaveValue('36');
+  await page.locator('#amount').evaluate(el=>el.setSelectionRange(1,1));
+  await page.locator('[data-operator="+"]').click();
+  await expect(page.locator('#amount')).toHaveValue('3+6');
+  await page.locator('#calculate-amount').click();
+  await expect(page.locator('#amount')).toHaveValue('9');
+  await page.locator('#save-expense-button').click();
+  await expect(page.locator('#expense-form')).toBeHidden();
+  const values=await page.evaluate(()=>JSON.parse(localStorage.getItem('expenses')));
+  expect(values.at(-1).amount).toBe(9);
+  expect(values).toHaveLength(5);
+});

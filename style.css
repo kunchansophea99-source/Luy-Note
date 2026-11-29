@@ -1013,10 +1013,10 @@ body.history-open #expense-form:not(.hidden) { display: block; }
 #week-detail h3 {font-size:20px;}
 .amount-calculator {display:flex;gap:8px;align-items:stretch;}
 .amount-calculator input {min-width:0;flex:1;}
-#calculate-amount {
- flex:0 0 45px;width:45px;margin:0;padding:0;min-height:44px;
- background:#E7F0E9;color:#26352C;border:0;border-radius:11px;font-weight:700;
-}
+.calculator-toolbar {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:7px;max-width:100%;}
+.calculator-toolbar button {box-sizing:border-box;width:100%;min-width:0;min-height:44px;margin:0;padding:8px 0;background:#E7F0E9;color:#26352C;border:1px solid #D6E6D9;border-radius:11px;font-size:18px;font-weight:750;touch-action:manipulation;}
+.calculator-toolbar #calculate-amount {background:#315D48;color:#fff;border-color:#315D48;}
+.calculator-toolbar button:focus-visible {outline:3px solid #82B89A;outline-offset:1px;}
 .calculator-help {font-size:11px;color:#627268;margin:6px 0;}
 #category-picker-button {
  width:100%;margin:0;min-height:46px;padding:10px 13px;text-align:left;
