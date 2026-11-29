@@ -834,3 +834,400 @@ li {
     }
 
 }
+
+/* =========================
+   V2 DAILY CALENDAR / HISTORY
+   ========================= */
+body {
+    background-color: #FAF9F6;
+    color: #26352C;
+}
+.calendar-panel {
+    margin: 18px 0 24px;
+    padding: 15px;
+    background: #fff;
+    border: 1px solid #DAE5DA;
+    border-radius: 18px;
+}
+.calendar-panel.hidden, #preview-calendar-body.hidden { display: none; }
+.calendar-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+.calendar-heading h2 { margin: 0; font-size: 18px; }
+.calendar-heading button, .subtle-button {
+    width: auto;
+    padding: 8px 10px;
+    margin: 0;
+    background: #E7F0E9;
+    color: #26352C;
+    border: 0;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.calendar-help { font-size: 12px; margin: 8px 0 12px; color: #627268; }
+.calendar-panel > .subtle-button { margin-top: 12px; }
+.calendar-weekdays, .calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+    text-align: center;
+}
+.calendar-weekdays {
+    margin: 12px 0 5px;
+    color: #64746C;
+    font-size: 10px;
+    font-weight: 600;
+}
+.calendar-day {
+    width: 100%;
+    min-width: 0;
+    height: 49px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 3px 1px;
+    margin: 0;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: #F3F6F1;
+    color: #26352C;
+    cursor: pointer;
+}
+.calendar-day.today { border-color: #98BCA2; }
+.calendar-day.selected { background: #507A63; color: #fff; }
+.calendar-day-total {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 9px;
+    font-weight: 500;
+    line-height: 1.5;
+}
+.calendar-spacer { min-height: 49px; }
+.calendar-month-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 18px;
+}
+.calendar-month-controls button {
+    width: 42px;
+    height: 42px;
+    margin: 0;
+    padding: 0;
+    background: #E7F0E9;
+    color: #26352C;
+    border: 0;
+    border-radius: 11px;
+}
+.calendar-month-controls strong { font-size: 15px; }
+.selected-day-detail {
+    margin-top: 22px;
+    border-top: 1px solid #DAE5DA;
+    padding-top: 13px;
+}
+.selected-day-detail h3 { margin: 0; color: #26352C; font-size: 17px; }
+#selected-day-total { margin: 6px 0 12px; font-weight: 650; color: #507A63; }
+.empty-day-message { color: #627268; font-size: 14px; }
+.daily-expense-item {
+    padding: 12px 0;
+    border-bottom: 1px solid #E4EBE5;
+}
+.daily-expense-item p { margin: 4px 0; color: #5B6A60; font-size: 13px; }
+.daily-expense-actions { display: flex; gap: 8px; }
+.daily-expense-actions button {
+    width: auto; padding: 7px 13px; margin: 6px 0 0;
+    color: #26352C; background: #E7F0E9; border: none;
+    border-radius: 9px; font-size: 12px;
+}
+#add-selected-day-expense {
+    background: #507A63; color: white; border: 0;
+    font-weight: 700; margin-top: 16px; padding: 12px;
+}
+body.history-open > :not(#full-history-view):not(#expense-form):not(#save-toast):not(#data-safety-warning) {
+    display: none !important;
+}
+body.history-open #full-history-view { display: block; }
+body.history-open #expense-form:not(.hidden) { display: block; }
+#full-history-view .subtle-button { text-align: center; }
+@media (max-width: 375px) {
+    body { padding-left: 12px; padding-right: 12px; }
+    .calendar-panel { padding: 11px; }
+    .calendar-day { height: 45px; }
+    .calendar-day-total { font-size: 8px; }
+}
+
+
+/* V2 dashboard, clickable categories, settings, and icon picker */
+:root { --cream: #FAF9F6; --cream-light:#FFFFFF; --green:#507A63; --green-dark:#26352C; --sage:#E7F0E9; --brown:#26352C; --brown-light:#627268; --border:#DFE7DF; }
+#v2-header { display:flex;align-items:center;justify-content:space-between;gap:10px; }
+#v2-header h1 { margin:0; }
+#v2-header button { flex-shrink:0; }
+#spending-visual { margin-top:18px; }
+.category-detail-button {
+  display:block;width:100%;padding:9px 0;margin:0 0 9px;text-align:left;
+  color:inherit;border:0;background:transparent;box-shadow:none;border-radius:8px;
+  cursor:pointer;
+}
+.category-detail-button:focus-visible { outline:2px solid #507A63;outline-offset:3px; }
+.category-detail-button .spending-bar-info { margin-bottom:6px; }
+.category-amount { display:flex; flex-direction:column;gap:1px;text-align:right; }
+.category-amount strong { font-size:14px; }
+.category-amount small { color:#627268;font-size:11px; }
+#category-detail-overlay {
+ position:fixed;inset:0;z-index:1050;display:flex;align-items:flex-end;
+ justify-content:center;background:rgba(31,53,42,.32);padding:10px;box-sizing:border-box;
+}
+#category-detail-overlay.hidden { display:none; }
+#category-detail-sheet {
+ position:relative;width:100%;max-width:480px;max-height:80dvh;overflow-y:auto;
+ box-sizing:border-box;background:#FAF9F6;border-radius:20px 20px 12px 12px;padding:20px;
+ box-shadow:0 10px 30px rgba(31,53,42,.14);
+}
+#category-detail-sheet h2 { margin:4px 32px 6px 0; }
+#category-detail-subtitle {font-size:13px;color:#627268;margin:4px 0;}
+#category-detail-total { margin:6px 0 13px;font-size:20px;color:#507A63; }
+#close-category-detail {
+ position:absolute;right:12px;top:10px;width:36px;height:36px;margin:0;padding:0;
+ background:#E7F0E9;border:0;border-radius:50%;font-size:22px;color:#26352C;
+}
+.detail-transaction {padding:12px 0;border-bottom:1px solid #DFE7DF;font-size:14px;}
+.detail-transaction p {font-size:12px;color:#627268;margin:5px 0;}
+.detail-transaction-actions {display:flex;gap:9px;}
+.detail-transaction-actions button {
+ width:auto;margin:8px 0 0;padding:8px 13px;border:0;
+ background:#E7F0E9;color:#26352C;border-radius:9px;font-size:12px;
+}
+.week-day-group {font-size:13px;color:#507A63;margin:16px 0 4px;}
+#week-detail {max-height:82dvh;}
+#week-detail h3 {font-size:20px;}
+.amount-calculator {display:flex;gap:8px;align-items:stretch;}
+.amount-calculator input {min-width:0;flex:1;}
+#calculate-amount {
+ flex:0 0 45px;width:45px;margin:0;padding:0;min-height:44px;
+ background:#E7F0E9;color:#26352C;border:0;border-radius:11px;font-weight:700;
+}
+.calculator-help {font-size:11px;color:#627268;margin:6px 0;}
+#category-picker-button {
+ width:100%;margin:0;min-height:46px;padding:10px 13px;text-align:left;
+ background:#fff;color:#26352C;border:1px solid #DFE7DF;border-radius:12px;
+}
+#category-picker-list {
+ max-height:240px;overflow:auto;background:#fff;border:1px solid #DFE7DF;
+ border-radius:12px;margin-top:5px;padding:4px;box-sizing:border-box;
+}
+#category-picker-list.hidden {display:none;}
+.category-picker-option {
+ display:block;width:100%;text-align:left;margin:0;padding:10px 12px;
+ border:0;border-bottom:1px solid #EAF0EA;background:white;color:#26352C;
+ border-radius:4px;font-size:14px;
+}
+.category-picker-option:last-child {border-bottom:0;}
+#v2-settings-panel {margin:18px 0 38px;}
+#v2-settings-panel.hidden {display:none;}
+#v2-settings-panel h3 {font-size:16px;color:#26352C;}
+.category-preference-row {
+ display:flex;gap:12px;align-items:center;padding:10px 6px;
+ border-bottom:1px solid #E6ECE6;cursor:pointer;font-size:14px;
+}
+.category-preference-row input {width:18px;height:18px;accent-color:#507A63;}
+.settings-actions {display:flex;gap:9px;}
+.settings-actions button {
+ flex:1;min-width:0;margin-top:8px;padding:11px 9px;
+ border:1px solid #507A63;border-radius:10px;background:#E7F0E9;color:#26352C;
+ font-size:13px;font-weight:600;
+}
+#save-category-preferences {background:#507A63;color:#fff;}
+#export-csv-settings {width:100%;margin:8px 0 25px;}
+body.settings-open > :not(#v2-settings-panel):not(#data-safety-warning) {display:none !important;}
+body.settings-open #v2-settings-panel {display:block;}
+#tree-companion, #tree-popup-overlay {display:none !important;}
+#toast-plant {display:none;}
+
+/* V2 mobile bottom sheet for weekly transactions */
+#week-detail-overlay {
+  align-items: flex-end;
+  justify-content: center;
+  padding: 10px;
+}
+#week-detail {
+  max-width: 480px;
+  max-height: 80dvh;
+  border-radius: 20px 20px 12px 12px;
+}
+
+
+/* ===========================================================
+   V2 DESIGN REFINEMENT — one intentional, mobile-first system
+   Compact density · rich accents · reliable contrast
+   =========================================================== */
+:root {
+  --cream: #FBF8F1;
+  --cream-light: #FFFFFF;
+  --green: #257458;
+  --green-dark: #183D35;
+  --sage: #E4F2E9;
+  --brown: #263A35;
+  --brown-light: #637770;
+  --border: #E3E9E2;
+  --accent-coral: #EE875D;
+  --accent-yellow: #F3C660;
+  --accent-lilac: #9C89C8;
+  --shadow-soft: 0 2px 10px rgba(27,58,47,.045);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 22px 18px max(32px,env(safe-area-inset-bottom));
+  background: var(--cream);
+  color: var(--brown);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+h1,h2,h3,p { overflow-wrap: break-word; }
+h1 { color:var(--green-dark); font-size:27px; letter-spacing:-.85px; line-height:1.15; font-weight:800; margin:0; }
+h2 { margin:23px 0 11px; color:var(--green-dark); font-size:17px; font-weight:750; letter-spacing:-.35px; line-height:1.3; }
+h3 { color:var(--green-dark); font-size:15px; font-weight:700; line-height:1.35; }
+button { font-family:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--green); outline-offset:2px; }
+p { margin:6px 0; }
+#v2-header { min-height:36px; margin:0 0 15px; }
+#v2-header h1 { font-size:27px; }
+#open-settings { font-size:12px; min-height:36px; padding:8px 12px; color:var(--green-dark); background:#E4F2E9; border-radius:11px; }
+#add-expense-button {
+  min-height:49px; margin:0 0 17px; padding:12px 16px;
+  font-size:15px; font-weight:750; letter-spacing:.02em; background:var(--green);
+  color:white; border:0; border-radius:13px;
+  box-shadow: 0 3px 8px rgba(37,116,88,.12);
+}
+#month-navigation { margin:0 0 10px; gap:9px; }
+#month-navigation p { font-size:15px; font-weight:700; color:var(--green-dark); }
+#month-navigation button { height:36px; width:38px; font-size:18px; border-radius:10px; background:white; }
+#monthly-summary {
+  background:linear-gradient(130deg,#DDF0E5 0%,#EAF5E9 72%,#F3F2DB 100%);
+  border:1px solid #CDE5D4; border-radius:17px; padding:18px 19px;
+  margin:0 0 21px;
+}
+#spent-label { color:#486A5D; font-size:10px; font-weight:750; letter-spacing:.11em; margin:0 0 4px; }
+#monthly-total { color:var(--green-dark); font-size:36px; font-weight:800; letter-spacing:-1.3px; font-variant-numeric:tabular-nums; line-height:1.16; }
+#spending-visual { margin:0; }
+#spending-visual h2 { margin:0 0 11px; }
+#spending-bars { border-color:var(--border); border-radius:15px; padding:13px 15px 10px; box-shadow:var(--shadow-soft); }
+.category-detail-button { padding:6px 0 8px; margin:0 0 5px; border-radius:7px; }
+.category-detail-button:last-child { margin-bottom:0; }
+.category-detail-button .spending-bar-info { margin-bottom:6px; gap:10px; align-items:flex-start; }
+.spending-bar-info { font-size:13px; line-height:1.3; }
+.spending-bar-info > span:first-child { min-width:0; font-weight:650; color:var(--brown); }
+.category-amount { flex-shrink:0; line-height:1.2; gap:3px; }
+.category-amount strong { font-size:13px; color:var(--green-dark); font-variant-numeric:tabular-nums; }
+.category-amount small { font-size:10px; color:var(--brown-light); }
+.spending-bar-track { height:7px; background:#EEF0EB; }
+#daily-calendar-preview { margin:17px 0 22px; }
+.calendar-panel { border-color:var(--border); background:white; border-radius:15px; padding:14px 15px; box-shadow:var(--shadow-soft); }
+.calendar-heading { gap:9px; }
+.calendar-heading h2 { font-size:17px; margin:0; }
+.calendar-heading button, .subtle-button { font-size:12px; font-weight:700; padding:8px 10px; line-height:1.3; border-radius:10px; }
+.calendar-help { color:var(--brown-light); font-size:12px; line-height:1.4; margin:8px 0; }
+.calendar-day { background:#F4F7F3; }
+.calendar-day.selected { background:var(--green); color:white; }
+.calendar-day.today { border-color:#74AD8E; }
+.calendar-weekdays { color:#61756B; }
+#weekly-list { gap:8px; margin:0 0 22px; }
+#weekly-list .week-row { padding:11px 13px; min-height:68px; border-radius:13px; box-shadow:var(--shadow-soft); }
+.week-info { gap:2px; }
+.week-info strong { color:var(--green-dark); font-size:13px; }
+.week-info small { color:var(--brown-light); font-size:11px; }
+.week-row > strong { font-size:14px; letter-spacing:-.2px; color:var(--green-dark); font-variant-numeric:tabular-nums; }
+#recent-expenses-title { margin:0; }
+#expense-history { margin:10px 0 0; }
+#expense-history > div {
+  margin:0 0 7px; padding:11px 13px 10px;
+  border:1px solid var(--border); border-radius:13px;
+  line-height:1.35; box-shadow:var(--shadow-soft);
+  background:white; color:var(--brown);
+}
+.transaction-head { display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0; }
+.transaction-name { min-width:0; flex:1; text-align:left; font-size:13px; font-weight:700; color:var(--green-dark); }
+.transaction-amount { flex-shrink:0; text-align:right; font-size:15px; font-weight:800; color:var(--green-dark); font-variant-numeric:tabular-nums; letter-spacing:-.25px; }
+#expense-history > div .transaction-name { font-size:13px; }
+#expense-history > div .transaction-amount { font-size:15px; }
+#expense-history > div p, .detail-transaction p, .daily-expense-item p {
+  color:var(--brown-light); font-size:11px; line-height:1.3;
+  margin:3px 0 0;
+}
+#expense-history button, .detail-transaction-actions button, .daily-expense-actions button {
+  width:auto; min-height:30px; margin:7px 6px 0 0;
+  padding:5px 10px; border:1px solid #D7E9DB; border-radius:8px;
+  color:var(--green-dark); background:#EDF6EF; font-size:11px; font-weight:700;
+  box-shadow:none;
+}
+#expense-history button.delete-expense-button { color:#965448; background:#FFF1EC; border-color:#F1DED7; }
+.detail-transaction, .daily-expense-item { padding:10px 0; border-color:var(--border); }
+.detail-transaction .transaction-name, .daily-expense-item .transaction-name { font-size:13px; }
+.detail-transaction .transaction-amount, .daily-expense-item .transaction-amount { font-size:14px; }
+.detail-transaction-actions, .daily-expense-actions { gap:3px; }
+.week-day-group { color:var(--green-dark); margin:13px 0 3px; font-size:12px; font-weight:750; }
+#week-detail, #category-detail-sheet { background:var(--cream); padding:17px 17px max(22px,env(safe-area-inset-bottom)); }
+#week-detail h2, #category-detail-sheet h2 { font-size:19px; margin:2px 40px 5px 0; }
+#week-detail h3, #category-detail-total { color:var(--green); font-size:18px; margin:4px 0 10px; }
+#category-detail-subtitle { color:var(--brown-light); font-size:11px; }
+#week-detail-transactions, #category-detail-transactions { background:white; border:1px solid var(--border); border-radius:13px; padding:2px 12px; }
+#week-detail-transactions .detail-transaction:last-child, #category-detail-transactions .detail-transaction:last-child { border-bottom:0; }
+#full-history-view { margin:0; }
+.selected-day-detail { margin-top:16px; padding-top:12px; }
+.selected-day-detail h3 { font-size:15px; }
+#selected-day-total { font-size:13px; color:var(--green); margin:4px 0 8px; }
+#expense-form { padding:17px; margin-top:0; border-radius:16px; }
+#expense-form h2 { margin:0 0 13px; font-size:19px; }
+#expense-form label { margin:12px 0 5px; color:var(--green-dark); font-size:12px; }
+#expense-form input, #expense-form select, #category-picker-button {
+  font-size:16px; min-height:44px; color:var(--brown); border-color:#D8E4DB; border-radius:11px;
+}
+#category-picker-button { padding:10px 12px; }
+.category-picker-option { min-height:41px; padding:9px 11px; }
+.calculator-help { color:var(--brown-light); font-size:11px; }
+#calculate-amount { background:#E2F0E6; color:var(--green-dark); }
+#save-expense-button { min-height:47px; background:var(--green); font-size:15px; }
+#v2-settings-panel { margin:0 0 20px; }
+#v2-settings-panel .calendar-panel { margin:13px 0; }
+#v2-settings-panel h3 { font-size:15px; }
+.category-preference-row { padding:9px 4px; font-size:13px; }
+#data-safety-controls { background:white !important; border-color:var(--border) !important; }
+#export-button { padding:12px; margin:7px 0 0; font-size:13px; }
+@media (max-width:375px) {
+ body { padding-left:13px; padding-right:13px; }
+ #monthly-total { font-size:33px; }
+ #spending-bars { padding:12px; }
+ .calendar-panel { padding:12px; }
+ #weekly-list .week-row { padding:10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+ *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important; }
+}
+
+
+/* V2 CSV history merge — compact, readable import controls */
+#csv-import-controls { margin: 14px 0 18px; }
+#csv-import-controls h3 { margin: 0 0 7px; font-size:15px; }
+#csv-import-controls .csv-import-label { display:block; margin: 10px 0 7px; color:var(--green-dark); font-size:12px; font-weight:750; }
+#import-csv-file { display:block; max-width:100%; width:100%; min-height:44px; padding:9px 10px; border:1px solid var(--border); border-radius:10px; background:#fff; color:var(--brown); font-size:13px; }
+#csv-import-controls button { display:block; width:100%; min-height:42px; margin:9px 0 0; padding:10px 13px; background:var(--sage); border:1px solid #CEE3D3; color:var(--green-dark); border-radius:11px; font-size:13px; font-weight:700; }
+#csv-import-controls #import-csv-merge { color:white; background:var(--green); border-color:var(--green); }
+#csv-import-controls button:disabled { background:#EDF0EC; border-color:var(--border); color:#89968F; box-shadow:none; cursor:not-allowed; }
+#csv-import-controls .csv-import-confirm { display:flex; align-items:center; gap:9px; font-size:12px; line-height:1.4; color:var(--brown); margin:12px 0; }
+#csv-import-controls .csv-import-confirm input { flex-shrink:0; width:19px; height:19px; accent-color:var(--green); }
+#import-csv-preview, #import-csv-result { color:var(--green-dark); font-size:12px; line-height:1.5; }

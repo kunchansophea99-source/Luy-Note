@@ -1,0 +1,164 @@
+import { test, expect } from '@playwright/test';
+
+const fixtures = [
+  {amount:5,category:'Food',note:'Lunch',date:'2026-11-28'},
+  {amount:3.5,category:'Drinks',note:'Coffee',date:'2026-11-28'},
+  {amount:12,category:'Transport',note:'Bus',date:'2026-11-04'},
+  {amount:7,category:'Hangout',note:'Friends',date:'2026-11-29'}
+];
+
+test.beforeEach(async ({page}) => {
+  // Deterministic clock prevents test results changing when the calendar month changes.
+  await page.clock.install({ time: new Date('2026-11-29T12:00:00') });
+  // New isolated browser context for every test. Never touches public app storage.
+  await page.addInitScript((records) => {
+    // A browser reload must retain restored records. Initialize once per test context.
+    if (!sessionStorage.getItem('__v2_e2e_initialized')) {
+      localStorage.clear();
+      localStorage.setItem('expenses',JSON.stringify(records));
+      localStorage.setItem('treeProgress',JSON.stringify({
+        lastCheckIn:null,currentStreak:0,longestStreak:0,totalCheckInDays:0
+      }));
+      sessionStorage.setItem('__v2_e2e_initialized', 'yes');
+    }
+  },fixtures);
+  await page.goto('http://127.0.0.1:4173/');
+});
+
+test('dashboard displays categories, calendar and weekly sections in approved order',async ({page})=>{
+  await expect(page.locator('#spending-bars .category-detail-button')).toHaveCount(4);
+  await expect(page.locator('#monthly-total')).toContainText('$27.50');
+  const ids=['spending-visual','daily-calendar-preview','weekly-list'];
+  const ys=await Promise.all(ids.map(id=>page.locator('#'+id).evaluate(el=>el.getBoundingClientRect().top)));
+  expect(ys[0]).toBeLessThan(ys[1]);
+  expect(ys[1]).toBeLessThan(ys[2]);
+  await expect(page.locator('#recent-expenses-title')).toBeVisible();
+  await expect(page.locator('#expense-history > div')).toHaveCount(3);
+});
+
+test('clicking a category opens its matching transaction, edit and delete controls',async ({page})=>{
+  await page.locator('.category-detail-button',{hasText:'Transportation'}).click();
+  await expect(page.locator('#category-detail-overlay')).toBeVisible();
+  await expect(page.locator('#category-detail-total')).toContainText('$12.00');
+  await expect(page.locator('#category-detail-transactions .detail-transaction')).toHaveCount(1);
+  await page.locator('#category-detail-transactions button',{hasText:'Edit'}).click();
+  await expect(page.locator('#amount')).toHaveValue('12');
+  await expect(page.locator('#category-picker-button')).toContainText('Transportation');
+});
+
+test('weekly detail groups records by day and shows subtotals',async ({page})=>{
+  await page.locator('.week-row[data-week="5"]').click();
+  await expect(page.locator('#week-detail-overlay')).toBeVisible();
+  await expect(page.locator('#week-detail-total')).toContainText('7.00');
+  await expect(page.locator('.week-day-group')).toContainText('$7.00');
+  await page.locator('#close-week-detail').click();
+  await expect(page.locator('#week-detail-overlay')).toBeHidden();
+});
+
+test('history calendar selects a day and prefills its date for adding expense',async ({page})=>{
+  await page.locator('#open-history-button').click();
+  await expect(page.locator('#full-history-view')).toBeVisible();
+  await page.locator('#full-calendar-grid .calendar-day[aria-label^="2026-11-28"]').click();
+  await expect(page.locator('#selected-day-total')).toContainText('$8.50');
+  await page.locator('#add-selected-day-expense').click();
+  await expect(page.locator('#date')).toHaveValue('2026-11-28');
+  await page.locator('#amount').fill('5+3');
+  await page.locator('#save-expense-button').click();
+  await expect(page.locator('#selected-day-total')).toContainText('$16.50');
+});
+
+test('icon-based picker supports all 13 categories and saves an expense',async ({page})=>{
+  await page.locator('#add-expense-button').click();
+  await page.locator('#category-picker-button').click();
+  await expect(page.locator('#category-picker-list .category-picker-option')).toHaveCount(13);
+  await page.locator('#category-picker-list button',{hasText:'Groceries'}).click();
+  await page.locator('#amount').fill('2*4');
+  await page.locator('#date').fill('2026-11-29');
+  await page.locator('#save-expense-button').click();
+  await expect(page.locator('#total-amount')).toContainText('35.50');
+});
+
+test('a new expense starts at the first enabled category, even after another selection',async ({page})=>{
+  await page.locator('#add-expense-button').click();
+  await page.locator('#category-picker-button').click();
+  await page.locator('#category-picker-list button',{hasText:'Hobbies'}).click();
+  await page.locator('#add-expense-button').click();
+  await expect(page.locator('#category-picker-button')).toContainText('Food');
+});
+
+test('category preferences hide picker entries but not transaction reports',async ({page})=>{
+  await page.locator('#open-settings').click();
+  await expect(page.locator('#v2-settings-panel')).toBeVisible();
+  const label=page.locator('.category-preference-row',{hasText:'Hangout'});
+  await label.locator('input').uncheck();
+  await page.locator('#save-category-preferences').click();
+  await page.locator('#close-settings').click();
+  await expect(page.locator('#spending-bars')).toContainText('Hangout');
+  await page.locator('#add-expense-button').click();
+  await page.locator('#category-picker-button').click();
+  await expect(page.locator('#category-picker-list')).not.toContainText('Hangout');
+});
+
+test('JSON backup downloads and restore replaces only after safeguards',async ({page})=>{
+  await page.locator('#open-settings').click();
+  const before=await page.evaluate(()=>localStorage.getItem('expenses'));
+  const downloadPromise=page.waitForEvent('download');
+  await page.locator('#backup-json-button').click();
+  const download=await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^Luy-Note-Backup-.*\.json$/);
+  expect(await page.evaluate(()=>localStorage.getItem('expenses'))).toBe(before);
+
+  const backup={
+    format:'luy-note-backup',version:1,exportedAt:'2026-11-29T12:00:00Z',
+    entries:{expenses:JSON.stringify([{amount:2,category:'Groceries',note:'Market',date:'2026-11-29'}]),
+      treeProgress:JSON.stringify({lastCheckIn:null,currentStreak:0,longestStreak:0,totalCheckInDays:0}),
+      treePosition:null,categoryPreferencesV2:null}
+  };
+  await page.locator('#restore-json-file').setInputFiles({
+    name:'demo-restore.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))
+  });
+  await expect(page.locator('#restore-json-status')).toContainText('Validated backup: 1 expenses');
+  await page.locator('#restore-json-button').click();
+  expect(await page.evaluate(()=>localStorage.getItem('expenses'))).toBe(before);
+  await page.locator('#restore-safety-confirmed').check();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#restore-json-button').click();
+  await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem('expenses')).length)).toBe(1);
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('expenses'))[0].category)).toBe('Groceries');
+});
+
+test('damaged storage fails closed without overwriting records', async ({browser})=>{
+  const context=await browser.newContext();
+  const page=await context.newPage();
+  await page.addInitScript(()=>{localStorage.setItem('expenses','{broken-json');});
+  await page.goto('http://127.0.0.1:4173/');
+  await expect(page.locator('#data-safety-warning')).toBeVisible();
+  expect(await page.evaluate(()=>localStorage.getItem('expenses'))).toBe('{broken-json');
+  await context.close();
+});
+
+
+test('V1 CSV import adds missing expenses to the same history without duplicates',async ({page})=>{
+  await page.locator('#open-settings').click();
+  const csv='LUY NOTE - November 2026\n\nMONTHLY TOTAL\n21.00\n\nCATEGORY SUMMARY\nCategory,Amount\nFood,9.00\nTransport,12.00\n\nEXPENSES\nDate,Category,Amount,Note\n2026-11-28,Food,5.00,"Lunch"\n2026-11-12,Food,4.00,"Old lunch"\n2026-11-04,Transport,12.00,"Bus"\n';
+  await page.locator('#import-csv-file').setInputFiles({name:'Luy-Note-November-2026.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});
+  await expect(page.locator('#import-csv-preview')).toContainText('2 already match');
+  await expect(page.locator('#import-csv-preview')).toContainText('1 new transaction');
+  const backupPromise=page.waitForEvent('download');
+  await page.locator('#import-csv-backup').click();
+  const backup=await backupPromise;
+  expect(backup.suggestedFilename()).toMatch(/Backup/);
+  await page.locator('#import-csv-merge').click();
+  await expect(page.locator('#import-csv-result')).toContainText('check the confirmation box');
+  await page.locator('#import-csv-backup-confirmed').check();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#import-csv-merge').click();
+  await expect(page.locator('#import-csv-result')).toContainText('Import complete');
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('expenses')).length)).toBe(5);
+  await page.locator('#close-settings').click();
+  await expect(page.locator('#monthly-total')).toContainText('$31.50');
+  await page.locator('#open-settings').click();
+  await page.locator('#import-csv-file').setInputFiles({name:'Luy-Note-November-2026.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});
+  await expect(page.locator('#import-csv-preview')).toContainText('0 new transaction');
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('expenses')).length)).toBe(5);
+});

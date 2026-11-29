@@ -10,7 +10,7 @@
    <link rel="apple-touch-icon" href="icon-512.png">
 </head>
 
-<h1>Luy Note</h1>
+<header id="v2-header"><h1>Luy Note</h1><button id="open-settings" type="button" class="subtle-button">⚙ Settings</button></header>
     <button id="add-expense-button">+ Add Expense</button>
     <div id="month-navigation">
     <button id="previous-month-button">←</button>
@@ -24,7 +24,6 @@
     <p id="spent-label">SPENT THIS MONTH</p>
     <p id="monthly-total">$<span id="total-amount">0.00</span></p>
     </div>
-
 
     <ul id="category-list">
         <li class="category-row food">
@@ -69,9 +68,22 @@
         </ul>
 
         <div id="spending-visual">
-        <h2>Where My Money Went</h2>
+        <h2>Spending by Category</h2>
         <div id="spending-bars"></div>
         </div>
+
+    <section id="daily-calendar-preview" class="calendar-panel" aria-label="Daily spending calendar">
+      <div class="calendar-heading">
+        <h2>Daily Spending</h2>
+        <button type="button" id="toggle-calendar-preview" aria-expanded="false" aria-controls="preview-calendar-body">Show Calendar</button>
+      </div>
+      <p id="calendar-preview-summary" class="calendar-help">Tap a day to see your spending.</p>
+      <div id="preview-calendar-body" class="hidden">
+        <div class="calendar-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+        <div id="preview-calendar-grid" class="calendar-grid"></div>
+      </div>
+      <button type="button" id="open-history-button" class="subtle-button">View Full History</button>
+    </section>
 
     <h2>Weekly Spending</h2>
 
@@ -119,6 +131,16 @@
         </li>
         </ul>
 
+   <div id="category-detail-overlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="category-detail-title">
+      <div id="category-detail-sheet">
+        <button id="close-category-detail" type="button" aria-label="Close category transactions">×</button>
+        <h2 id="category-detail-title">Category</h2>
+        <p id="category-detail-subtitle"></p>
+        <h3 id="category-detail-total"></h3>
+        <div id="category-detail-transactions"></div>
+      </div>
+    </div>
+
    <div id="week-detail-overlay" class="hidden">
 
     <div id="week-detail">
@@ -129,51 +151,105 @@
 
         <h3>Total: $<span id="week-detail-total">0.00</span></h3>
 
-        <ul>
-            <li>Food - $<span id="week-food-total">0.00</span></li>
-            <li>Drinks - $<span id="week-drinks-total">0.00</span></li>
-            <li>Transport - $<span id="week-transport-total">0.00</span></li>
-            <li>Shopping - $<span id="week-shopping-total">0.00</span></li>
-            <li>Bills - $<span id="week-bills-total">0.00</span></li>
-            <li>Health - $<span id="week-health-total">0.00</span></li>
-            <li>Learning - $<span id="week-learning-total">0.00</span></li>
-            <li>Other - $<span id="week-other-total">0.00</span></li>
-        </ul>
+        <div id="week-detail-transactions"></div>
 
     </div>
 
     </div>
 
-<h2>Recent Expenses</h2>
+<section id="full-history-view" class="calendar-panel hidden" aria-labelledby="history-title">
+      <div class="calendar-heading">
+        <h2 id="history-title">Spending History</h2>
+        <button id="close-history-button" type="button" class="subtle-button">Back to Dashboard</button>
+      </div>
+      <div class="calendar-month-controls">
+        <button id="history-previous-month" type="button" aria-label="Previous month">←</button>
+        <strong id="history-month-title"></strong>
+        <button id="history-next-month" type="button" aria-label="Next month">→</button>
+      </div>
+      <div class="calendar-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+      <div id="full-calendar-grid" class="calendar-grid"></div>
+      <div id="selected-day-detail" class="selected-day-detail">
+        <h3 id="selected-day-title"></h3>
+        <p id="selected-day-total"></p>
+        <div id="selected-day-expenses"></div>
+        <button id="add-selected-day-expense" type="button">+ Add Expense for This Day</button>
+      </div>
+    </section>
+
+<div class="calendar-heading">
+  <h2 id="recent-expenses-title">Recent Expenses</h2>
+  <button id="recent-view-history" type="button" class="subtle-button">View History</button>
+</div>
     
     <div id="expense-history"></div>
     
     <button id="export-button">↓ Export Expenses</button>
+    <!-- V2 data-safety controls: do not affect CSV export. -->
+    <p id="data-safety-warning" hidden role="alert" style="padding:1rem;border:2px solid #a33;color:#842020;">
+      Saved expense data could not be read. The app stopped before changing your records.
+    </p>
+
+<section id="v2-settings-panel" class="hidden" aria-labelledby="v2-settings-title">
+    <div class="calendar-heading"><h2 id="v2-settings-title">Settings</h2><button type="button" id="close-settings" class="subtle-button">Back</button></div>
+    <section class="calendar-panel">
+      <h3>Manage Categories</h3>
+      <p class="calendar-help">Choose which categories appear for new expenses. Historical records stay visible.</p>
+      <div id="category-preferences"></div>
+      <p id="category-preferences-message" aria-live="polite" class="calendar-help"></p>
+      <div class="settings-actions"><button id="discard-category-preferences" type="button">Discard Changes</button><button id="save-category-preferences" type="button">Save Changes</button></div>
+    </section>
+        <section id="data-safety-controls" aria-label="Backup and restore data" style="margin:1.5rem auto;padding:1rem;max-width:34rem;border:1px solid #cbd8ce;border-radius:14px;background:#FAF9F6;">
+      <h2>Keep your data safe</h2>
+      <p style="font-size:.9rem;">A JSON backup saves all expenses plus previous tree progress. Keep a copy somewhere safe before trying Restore.</p>
+      <button id="backup-json-button" type="button">↓ Download JSON Backup</button>
+      <p id="backup-json-status" role="status" aria-live="polite" style="font-size:.85rem;"></p>
+      <label for="restore-json-file" style="display:block;margin-top:.8rem;">Restore from an existing JSON backup</label>
+      <input type="file" id="restore-json-file" accept=".json,application/json">
+      <p id="restore-json-status" role="status" aria-live="polite" style="font-size:.85rem;"></p>
+      <label style="display:block;margin:.5rem 0;">
+        <input id="restore-safety-confirmed" type="checkbox">
+        I downloaded and saved a backup of my current data.
+      </label>
+      <button id="restore-json-button" type="button" disabled>Replace data from selected backup</button>
+    </section>
+
+    <section id="csv-import-controls" class="calendar-panel" aria-label="Import previous V1 CSV expenses">
+      <h3>Bring your previous expenses</h3>
+      <p class="calendar-help">Import your older Luy Note V1 monthly CSV files. Existing expenses stay in the same history; matching entries will not be added twice.</p>
+      <label for="import-csv-file" class="csv-import-label">Choose a V1 CSV export</label>
+      <input id="import-csv-file" type="file" accept=".csv,text/csv,text/plain">
+      <p id="import-csv-preview" class="calendar-help" role="status" aria-live="polite">Choose one CSV file to preview its transactions.</p>
+      <p class="calendar-help">Identical date, category, amount and note values are treated as matching records. Check imports carefully if you made different purchases with identical details.</p>
+      <button id="import-csv-backup" type="button" disabled>1. Download Safety Backup</button>
+      <label class="csv-import-confirm"><input id="import-csv-backup-confirmed" type="checkbox"> I have saved the safety backup of my current expenses.</label>
+      <button id="import-csv-merge" type="button" disabled>2. Merge Expenses into My History</button>
+      <p id="import-csv-result" class="calendar-help" role="status" aria-live="polite"></p>
+    </section>
+    <button id="export-csv-settings" type="button" class="subtle-button">Export Monthly CSV</button>
+  </section>
 
    <div id="expense-form" class="hidden">
 
         <h2>Add Expense</h2>
 
-        <label>Amount</label>
-        <input type="number" id="amount" placeholder="0.00">
+        <label for="amount">Amount</label>
+        <div class="amount-calculator">
+          <input type="text" id="amount" inputmode="decimal" autocomplete="off" placeholder="0.00 or 5+3">
+          <button id="calculate-amount" type="button" aria-label="Calculate amount">=</button>
+        </div>
+        <p class="calculator-help">Type +, −, × or ÷ and tap = to calculate.</p>
 
-        <label>Category</label>
-        <select id="category">
-            <option>Food</option>
-            <option>Drinks</option>
-            <option>Transport</option>
-            <option>Shopping</option>
-            <option>Bills</option>
-            <option>Health</option>
-            <option>Learning</option>
-            <option>Other</option>
-        </select>
+        <label for="category-picker-button">Category</label>
+        <button id="category-picker-button" type="button" aria-expanded="false" aria-controls="category-picker-list"></button>
+        <div id="category-picker-list" class="hidden" role="listbox" aria-label="Expense categories"></div>
+        <select id="category" class="hidden" aria-label="Chosen expense category" tabindex="-1"></select>
 
-        <label>Note</label>
-        <input type="text" id="note" placeholder="Optional">
-
-        <label>Date</label>
+        <label for="date">Date</label>
         <input type="date" id="date">
+
+        <label for="note">Note (optional)</label>
+        <input type="text" id="note" placeholder="What was it for?">
 
         <button id="save-expense-button">Save Expense</button>
 
@@ -224,6 +300,6 @@
     </div>
 
 </div>
-    <script src="app.js"></script>
+    <script type="module" src="app.js"></script>
 </body>
 </html>

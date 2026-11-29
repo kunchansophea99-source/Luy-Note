@@ -1,0 +1,64 @@
+name: V2 Safari Test Package
+on:
+  push:
+    branches: [v2-development]
+    paths:
+      - 'app.js'
+      - 'index.html'
+      - 'style.css'
+      - 'v2/**'
+      - '.github/workflows/v2-safari-preview.yml'
+  workflow_dispatch:
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate standalone Safari test copy
+        run: python3 v2/build-safari-preview.py
+      - name: Check generated file contains the real controls and no external app dependencies
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('v2/Luy-Note-V2-Safari-Test.html').read_text()
+          for token in ['id="add-expense-button"','id="spending-bars"','id="daily-calendar-preview"','id="full-history-view"','id="v2-settings-panel"','id="category-picker-button"','id="calculate-amount"','const localStorage = (() =>','function updateTotals()','function createBackup(']:
+              assert token in s, token
+          assert '<script type="module" src="app.js"></script>' not in s
+          print('Standalone preview structure: PASS')
+          PY
+      - name: Install Playwright
+        run: npm install --no-save @playwright/test@1.57.0
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Smoke-test Safari package using Chromium
+        run: |
+          node - <<'JS'
+          const { chromium } = require('@playwright/test');
+          const path = require('path');
+          (async () => {
+            const browser = await chromium.launch({headless:true});
+            try {
+              const page = await browser.newPage({viewport:{width:390,height:844}});
+              const errors=[];
+              page.on('pageerror',e=>errors.push(e.message));
+              await page.goto('file://'+path.resolve('v2/Luy-Note-V2-Safari-Test.html'));
+              await page.locator('#spending-bars .category-detail-button').first().waitFor({timeout:10000});
+              await page.locator('#add-expense-button').click();
+              await page.locator('#category-picker-button').click();
+              const count=await page.locator('#category-picker-list .category-picker-option').count();
+              if(count!==13)throw Error('Expected 13 categories; got '+count);
+              if(errors.length)throw Error('Page errors: '+errors.join('; '));
+              console.log('Standalone file smoke test: PASS');
+            } finally {await browser.close();}
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+      - name: Upload Safari preview HTML
+        uses: actions/upload-artifact@v4
+        with:
+          name: Luy-Note-V2-Safari-Test
+          path: v2/Luy-Note-V2-Safari-Test.html
+          retention-days: 14
