@@ -231,14 +231,23 @@
 
    <div id="expense-form" class="hidden">
 
-        <div class="expense-form-heading">\n          <h2>Add Expense</h2>\n          <button id="close-expense-form" type="button" aria-label="Close expense form">✕</button>\n        </div>
+        <div class="expense-form-heading">
+          <h2>Add Expense</h2>
+          <button id="close-expense-form" type="button" aria-label="Close expense form">✕</button>
+        </div>
 
         <label for="amount">Amount</label>
         <div class="amount-calculator">
-          <input type="text" id="amount" inputmode="decimal" autocomplete="off" placeholder="0.00 or 5+3">
+          <input type="text" id="amount" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-describedby="calculator-help">
+        </div>
+        <div class="calculator-toolbar" role="group" aria-label="Calculator operations">
+          <button type="button" class="calculator-operator" data-operator="+" aria-label="Add">+</button>
+          <button type="button" class="calculator-operator" data-operator="−" aria-label="Subtract">−</button>
+          <button type="button" class="calculator-operator" data-operator="×" aria-label="Multiply">×</button>
+          <button type="button" class="calculator-operator" data-operator="÷" aria-label="Divide">÷</button>
           <button id="calculate-amount" type="button" aria-label="Calculate amount">=</button>
         </div>
-        <p class="calculator-help">Type +, −, × or ÷ and tap = to calculate.</p>
+        <p id="calculator-help" class="calculator-help">Enter numbers using your keyboard and tap an operation above.</p>
 
         <label for="category-picker-button">Category</label>
         <button id="category-picker-button" type="button" aria-expanded="false" aria-controls="category-picker-list"></button>
