@@ -13,9 +13,40 @@ const categoryInput = document.getElementById("category");
 const noteInput = document.getElementById("note");
 const dateInput = document.getElementById("date");
 const categoryControls = initializeCategoryControls({storage:localStorage, categorySelect:categoryInput});
+// Compact iPhone-safe arithmetic toolbar. Buttons keep the numeric keyboard
+// usable while entering operations at the current caret position.
+function insertAmountOperator(operator) {
+    const value = amountInput.value;
+    const start = amountInput.selectionStart ?? value.length;
+    const end = amountInput.selectionEnd ?? start;
+    const operators = '+−×÷*/-';
+    if (!value.slice(0, start).trim()) {
+        // There is no useful calculation before the first number.
+        amountInput.focus({preventScroll:true});
+        return;
+    }
+    let from = start;
+    // Repeated operator taps replace the previous operator instead of
+    // creating invalid input (e.g. 12+×).
+    if (start === end && start > 0 && operators.includes(value[start - 1])) from = start - 1;
+    const next = value.slice(0, from) + operator + value.slice(end);
+    amountInput.value = next;
+    amountInput.focus({preventScroll:true});
+    amountInput.setSelectionRange(from + operator.length, from + operator.length);
+    amountInput.dispatchEvent(new Event('input', {bubbles:true}));
+}
+document.querySelectorAll(".calculator-operator").forEach(button => {
+    // Prevent the amount field from losing focus on desktop pointer use.
+    // Touch clicks still work and focus the input again on iPhone.
+    button.addEventListener("mousedown", event => event.preventDefault());
+    button.addEventListener("click", () => insertAmountOperator(button.dataset.operator));
+});
 document.getElementById("calculate-amount").addEventListener("click",()=>{
-    try{amountInput.value=String(calculateAmount(amountInput.value));}
-    catch(error){alert(error.message);}
+    try {
+        amountInput.value = String(calculateAmount(amountInput.value));
+        amountInput.focus({preventScroll:true});
+        amountInput.setSelectionRange(amountInput.value.length, amountInput.value.length);
+    } catch(error) { alert(error.message); }
 });
     const todayDate = new Date();
     const today = dateKey(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate());
