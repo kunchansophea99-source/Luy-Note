@@ -1218,3 +1218,16 @@ p { margin:6px 0; }
 @media (prefers-reduced-motion: reduce) {
  *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important; }
 }
+
+
+/* V2 CSV history merge — compact, readable import controls */
+#csv-import-controls { margin: 14px 0 18px; }
+#csv-import-controls h3 { margin: 0 0 7px; font-size:15px; }
+#csv-import-controls .csv-import-label { display:block; margin: 10px 0 7px; color:var(--green-dark); font-size:12px; font-weight:750; }
+#import-csv-file { display:block; max-width:100%; width:100%; min-height:44px; padding:9px 10px; border:1px solid var(--border); border-radius:10px; background:#fff; color:var(--brown); font-size:13px; }
+#csv-import-controls button { display:block; width:100%; min-height:42px; margin:9px 0 0; padding:10px 13px; background:var(--sage); border:1px solid #CEE3D3; color:var(--green-dark); border-radius:11px; font-size:13px; font-weight:700; }
+#csv-import-controls #import-csv-merge { color:white; background:var(--green); border-color:var(--green); }
+#csv-import-controls button:disabled { background:#EDF0EC; border-color:var(--border); color:#89968F; box-shadow:none; cursor:not-allowed; }
+#csv-import-controls .csv-import-confirm { display:flex; align-items:center; gap:9px; font-size:12px; line-height:1.4; color:var(--brown); margin:12px 0; }
+#csv-import-controls .csv-import-confirm input { flex-shrink:0; width:19px; height:19px; accent-color:var(--green); }
+#import-csv-preview, #import-csv-result { color:var(--green-dark); font-size:12px; line-height:1.5; }
