@@ -136,3 +136,29 @@ test('damaged storage fails closed without overwriting records', async ({browser
   expect(await page.evaluate(()=>localStorage.getItem('expenses'))).toBe('{broken-json');
   await context.close();
 });
+
+
+test('V1 CSV import adds missing expenses to the same history without duplicates',async ({page})=>{
+  await page.locator('#open-settings').click();
+  const csv='LUY NOTE - November 2026\n\nMONTHLY TOTAL\n21.00\n\nCATEGORY SUMMARY\nCategory,Amount\nFood,9.00\nTransport,12.00\n\nEXPENSES\nDate,Category,Amount,Note\n2026-11-28,Food,5.00,"Lunch"\n2026-11-12,Food,4.00,"Old lunch"\n2026-11-04,Transport,12.00,"Bus"\n';
+  await page.locator('#import-csv-file').setInputFiles({name:'Luy-Note-November-2026.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});
+  await expect(page.locator('#import-csv-preview')).toContainText('2 already match');
+  await expect(page.locator('#import-csv-preview')).toContainText('1 new transaction');
+  const backupPromise=page.waitForEvent('download');
+  await page.locator('#import-csv-backup').click();
+  const backup=await backupPromise;
+  expect(backup.suggestedFilename()).toMatch(/Backup/);
+  await page.locator('#import-csv-merge').click();
+  await expect(page.locator('#import-csv-result')).toContainText('check the confirmation box');
+  await page.locator('#import-csv-backup-confirmed').check();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#import-csv-merge').click();
+  await expect(page.locator('#import-csv-result')).toContainText('Import complete');
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('expenses')).length)).toBe(5);
+  await page.locator('#close-settings').click();
+  await expect(page.locator('#monthly-total')).toContainText('$31.50');
+  await page.locator('#open-settings').click();
+  await page.locator('#import-csv-file').setInputFiles({name:'Luy-Note-November-2026.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});
+  await expect(page.locator('#import-csv-preview')).toContainText('0 new transaction');
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('expenses')).length)).toBe(5);
+});
