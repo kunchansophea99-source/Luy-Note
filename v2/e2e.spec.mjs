@@ -162,3 +162,35 @@ test('V1 CSV import adds missing expenses to the same history without duplicates
   await expect(page.locator('#import-csv-preview')).toContainText('0 new transaction');
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('expenses')).length)).toBe(5);
 });
+
+
+test('accidentally opened Add Expense closes without saving and can be reopened',async ({page})=>{
+  const before=await page.evaluate(()=>localStorage.getItem('expenses'));
+  const treeBefore=await page.evaluate(()=>localStorage.getItem('treeProgress'));
+  await page.locator('#add-expense-button').click();
+  await expect(page.locator('#expense-form')).toBeVisible();
+  await page.locator('#amount').fill('99');
+  await page.locator('#close-expense-form').click();
+  await expect(page.locator('#expense-form')).toBeHidden();
+  expect(await page.evaluate(()=>localStorage.getItem('expenses'))).toBe(before);
+  expect(await page.evaluate(()=>localStorage.getItem('treeProgress'))).toBe(treeBefore);
+  await page.locator('#add-expense-button').click();
+  await expect(page.locator('#amount')).toHaveValue('');
+  await expect(page.locator('#save-expense-button')).toHaveText('Save Expense');
+  await page.locator('#cancel-expense-button').click();
+  await expect(page.locator('#expense-form')).toBeHidden();
+});
+
+test('cancel editing does not change original expense and calendar history stays open',async ({page})=>{
+  const before=await page.evaluate(()=>localStorage.getItem('expenses'));
+  await page.locator('#open-history-button').click();
+  await page.locator('#full-calendar-grid .calendar-day[aria-label^="2026-11-28"]').click();
+  await page.locator('#selected-day-expenses .daily-expense-item').first().locator('button',{hasText:'Edit'}).click();
+  await expect(page.locator('#save-expense-button')).toHaveText('Update Expense');
+  await page.locator('#amount').fill('5000');
+  await page.locator('#cancel-expense-button').click();
+  await expect(page.locator('#expense-form')).toBeHidden();
+  await expect(page.locator('#full-history-view')).toBeVisible();
+  await expect(page.locator('#selected-day-total')).toContainText('$8.50');
+  expect(await page.evaluate(()=>localStorage.getItem('expenses'))).toBe(before);
+});
